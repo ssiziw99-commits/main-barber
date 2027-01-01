@@ -140,7 +140,7 @@ dialog{margin:auto;border-bottom:1px solid var(--ln2);border-radius:28px}}
 .wall{container-type:inline-size}.wall img{display:block;width:100%}.sign{position:absolute;left:30.6%;top:33.5%;transform:translate(-50%,-50%) skewY(5.6deg);display:flex;flex-direction:column;align-items:center;line-height:1.16;color:#f7e9d2;text-shadow:0 0 .22em #ffc98299,0 0 .8em #f0a85a80,0 0 2em #e8953f66;white-space:nowrap}.sign b{font-weight:800;letter-spacing:.02em}.work .sign .i{width:5cqw;height:5cqw;stroke-width:1.9;margin-bottom:.8cqw;filter:drop-shadow(0 0 1cqw #f0a85a)}
 .bar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:19px}.bar .nn{min-height:44px;padding:0;border:0;background:none;color:var(--at);font-size:16px}
 .app{display:flex;align-items:center;justify-content:center;gap:12px;margin:26px 0 4px;color:var(--mu);font-size:13px;line-height:1.4}.app b{font-weight:600;color:var(--i2)}.ml{width:30px;height:30px;overflow:visible}.ml .a,.ml .l,.ml .b{fill:var(--i2)}.ml .ha,.ml .hl{stroke:var(--i2)}.ml .h1,.ml .h2{transform-origin:50px 51px}.ml .h1{transform:rotate(-19deg)}.ml .h2{transform:rotate(19deg)}
-.card .at{font-weight:600;color:#e6c08a;margin-top:3px}
+.card .at{font-weight:600;color:var(--atd);margin-top:3px}
 @media(min-width:900px){.tabbar .lg{display:block;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.app{position:fixed;z-index:4;left:24px;bottom:22px;margin:0}}
 
 /* оформление: поля и кнопки окон берут цвета темы */
@@ -162,6 +162,9 @@ dialog .ck::before{border-color:var(--mu)}dialog .ck[aria-pressed=true]::before{
 .demo2{pointer-events:none;margin:18px 0 4px!important}
 @media(min-width:900px){[data-th=light] .top{margin:20px 0 14px;padding-inline:32px;height:270px;border-radius:28px}[data-th=light] .wall{right:-210px}[data-th=light] .top+.stats,[data-th=light] .top+.steps{margin-top:0}}
 @media(min-width:600px) and (max-width:899px){[data-th=light] .top{margin-inline:-28px;padding-inline:28px}}
+/* вход и запись клиента: главные кнопки и отметки того же цвета */
+.card .go:not(.line){background:var(--ac);color:var(--on)}.card .go:not(.line):hover{background:var(--ac);filter:brightness(1.1)}
+.card .days [aria-pressed=true],.card .times [aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--on)}.card .ck[aria-pressed=true]::before{background:var(--ac);border-color:var(--ac)}.card .ck[aria-pressed=true]::after{border-color:var(--on)}
 body:not([data-view=login]):not([data-view=reg]) #sampleB{display:none!important}</style>
 </head>
 <body id="top" data-view="role" class="isapp">
@@ -281,6 +284,6 @@ body:not([data-view=login]):not([data-view=reg]) #sampleB{display:none!important
 <form class="sh" id="block" novalidate hidden><div class="days" id="kD" style="margin-top:0"></div><div class="tm"><label>С<input type="time" id="kF"></label><label>До<input type="time" id="kT"></label></div><p class="hint">На это время клиенты не смогут записаться</p><p class="err" role="alert"></p><button class="go">Закрыть время</button></form>
 </dialog><div id="toast" role="status"></div>
 <script src="core.js?v=8fb562"></script>
-<script src="main.js?v=f0ff3d"></script>
+<script src="main.js?v=6c4d2f"></script>
 </body>
 </html>

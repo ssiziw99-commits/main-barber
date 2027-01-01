@@ -247,11 +247,11 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
 
   /* оформление: тема, фон и цвет кнопок. Хранится на этом устройстве, как в main taxi */
   const MODES = [['light', 'sun', 'Светлая'], ['dark', 'moon', 'Тёмная'], ['system', 'phone', 'Как в телефоне']];
-  const ACC = [['gold', 'Золотой', '#e6c08a'], ['mono', 'Строгий', ''], ['red', 'Красный', '#c9302c'], ['blue', 'Синий', '#1e5bb8'], ['teal', 'Бирюзовый', '#0c7480'], ['green', 'Зелёный', '#2e7d32'], ['violet', 'Фиолетовый', '#6a3fb5'], ['pink', 'Розовый', '#c2185b']];
+  const ACC = [['pink', 'Розовый', '#c2185b'], ['gold', 'Золотой', '#e6c08a'], ['mono', 'Строгий', ''], ['red', 'Красный', '#c9302c'], ['blue', 'Синий', '#1e5bb8'], ['teal', 'Бирюзовый', '#0c7480'], ['green', 'Зелёный', '#2e7d32'], ['violet', 'Фиолетовый', '#6a3fb5']];
   // фон: ключ, название, фон, подсветка, карточка
   const BGS = [[['white', 'Белый', '#ffffff', '#ffffff', '#ffffff'], ['cream', 'Кремовый', '#f6efe4', '#faf5ec', '#fffdf9'], ['grey', 'Серый', '#eceff2', '#f2f4f6', '#ffffff']], [['black', 'Чёрный', '#0a0908', '#1b1512', '#14110f'], ['navy', 'Ночной синий', '#0a1122', '#14203c', '#121b32'], ['graph', 'Графит', '#1a1c20', '#24272c', '#25282e']]];
-  const LKEY = 'main-barber-look', mq = matchMedia('(prefers-color-scheme: dark)');
-  const L = { mode: 'light', bg: ['white', 'black'], ac: 'gold' };
+  const LKEY = 'main-barber-look-2', mq = matchMedia('(prefers-color-scheme: dark)');
+  const L = { mode: 'light', bg: ['white', 'black'], ac: 'pink' };
   try { const o = JSON.parse(localStorage.getItem(LKEY)) || {}; if (MODES.some(m => m[0] === o.mode)) L.mode = o.mode; if (ACC.some(a => a[0] === o.ac)) L.ac = o.ac; [0, 1].forEach(i => { if (BGS[i].some(b => b[0] === o.bg?.[i])) L.bg[i] = o.bg[i]; }); } catch { }
   const saveLook = () => { try { localStorage.setItem(LKEY, JSON.stringify(L)); } catch { } };
   const dark = () => L.mode === 'dark' || L.mode === 'system' && mq.matches;
