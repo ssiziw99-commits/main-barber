@@ -186,6 +186,8 @@ html,body{background:var(--b,#fff);color:var(--ink);color-scheme:var(--cs)}:focu
 .card.in{animation-name:cin}@keyframes cin{from{opacity:0}}
 @media(max-width:759px){[data-view=login] .sub,[data-view=reg] .sub{display:none}}
 @media(min-width:900px) and (max-width:1240px){[data-th] .wall{right:-430px}.hi{max-width:min(300px,30vw)}.hi h1{font-size:34px}.stat svg.sp{display:none}}
+/* телефон: зал плавно тает в фоне, без границы с формой */
+@media(max-width:759px){.hero{isolation:isolate}.hall{z-index:-1;height:calc(var(--hh) + 46px);margin-bottom:-34px;border-radius:0;background:none;--f:linear-gradient(#000 0,#000 38%,#000000f0 50%,#000000cc 62%,#00000094 73%,#00000057 83%,#00000024 92%,#0000 100%);-webkit-mask:var(--f);mask:var(--f)}.hall::after{background:linear-gradient(#0c0a0959,#0c0a0900 35%)}}
 body:not([data-view=login]):not([data-view=reg]) #sampleB{display:none!important}</style>
 </head>
 <body id="top" data-view="role" class="isapp">
