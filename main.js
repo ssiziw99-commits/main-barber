@@ -78,12 +78,12 @@
   /* ---------- вход через Google, как в main taxi ----------
      Google возвращает ключ в адресе страницы, Supabase его проверяет и даёт аккаунт.
      Оба ключа ниже открытые, их можно держать в коде сайта. Пока google пустой, работает только пример.
-     Вход через Apple будет в приложении на iPhone */
+     Apple заработает, когда появится аккаунт разработчика Apple */
   const SB = { url: 'https://xtsspivtbwaukvranpjs.supabase.co', key: 'sb_publishable_bKphwR1a_CBl7fwiDc81aQ_CetUoKAD', google: '' }, AKEY = 'main-barber-auth', GKEY = 'main-barber-google';
   const FAIL = 'Не получилось войти через Google. Попробуйте ещё раз';
   const rnd = () => [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
   const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, '0')).join('');
-  const gBusy = on => { $('google').disabled = on; $('gT').textContent = on ? 'Входим…' : 'Войти через Google'; };
+  const gBusy = on => { $('google').disabled = on; $('gT').textContent = on ? 'Входим…' : 'Продолжить с Google'; };
   addEventListener('pageshow', e => { if (e.persisted) gBusy(false); }); // вернулись кнопкой «Назад»
   $('google').onclick = async () => {
     if (!SB.google) return err('Вход через Google скоро включим. Пока откройте пример ниже');
@@ -93,6 +93,7 @@
       location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: SB.google, redirect_uri: location.origin + location.pathname, response_type: 'id_token', scope: 'openid email profile', state, nonce: await sha(nonce), prompt: 'select_account' });
     } catch { gBusy(false); err(FAIL); }
   };
+  $('apple').onclick = () => err('Вход через Apple ещё не подключён. Пока ' + (SB.google ? 'войдите через Google' : 'откройте пример ниже'));
   async function fromGoogle(h) { // вернулись от Google
     let g = {}; try { g = JSON.parse(localStorage.getItem(GKEY)) || {}; localStorage.removeItem(GKEY); } catch { }
     history.replaceState(null, '', location.pathname); $('splash')?.remove(); document.body.classList.add('go-now'); show('login', false);
