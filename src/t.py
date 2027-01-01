@@ -1,0 +1,22 @@
+from playwright.sync_api import sync_playwright
+from PIL import Image
+def run(b,page,w,h,out):
+    c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1.3);g=c.new_page();g.on('pageerror',lambda e:print('ERR',e));g.goto('file:///home/claude/v11/'+page,wait_until='commit');g.wait_for_selector('#splash');g.wait_for_timeout(300);g.click('#splash');g.wait_for_timeout(2200);ims=[]
+    def s(n,full=False):
+        g.wait_for_timeout(450);f=f'/tmp/w{len(ims)}.png';g.screenshot(path=f,full_page=full);ims.append(Image.open(f).convert('RGB'));print(page,n,g.evaluate('[document.documentElement.scrollWidth,document.documentElement.scrollHeight]'))
+    G=lambda v:g.click(f'#{v} .go')
+    g.click('#role [data-go=login]');s('login')
+    g.click('#sampleB');s('home');s('homefull',True)
+    g.click('.bell');s('news');g.click('#dX');print('badge',g.locator('.bell b').count())
+    g.click('.gold');s('add');g.click('#aT button >> nth=1');g.fill('#aName','Тест');G('add');g.wait_for_timeout(300);print('toast',g.inner_text('#toast'))
+    g.click('#tb [data-tab=sched]');s('sched',True);g.click('.days button:nth-child(2)');g.click('.sch .ln');g.fill('#kF','16:00');g.fill('#kT','17:00');G('block');g.wait_for_timeout(300);s('sched2');g.click('.free >> nth=0');s('free')
+    g.click('#dX');g.click('.dots >> nth=0');s('act2');g.click('#dX');g.click('.days button:nth-child(1)');g.click('.dots >> nth=0');s('act');g.click('[data-st=noshow]')
+    g.click('#tb [data-tab=clients]');s('clients');g.fill('#cq','дан');g.click('[data-c] >> nth=0');s('client');g.click('#dX')
+    g.click('#tb [data-tab=settings]');s('settings');g.click('[data-sheet=svc]');s('svc');g.click('#dX');g.click('[data-sheet=ready]');s('qr');g.click('#dX');g.reload();g.wait_for_timeout(500);print('after reload',g.evaluate('document.body.dataset.view'));g.click('#splash');g.wait_for_timeout(600);g.click('#tb [data-tab=settings]');g.click('#out')
+    g.click('#role [data-go=login]');g.click('#login [data-go=reg]');g.fill('#rName','Азиз');g.fill('#rTel','0555123456');g.fill('#rMail','a@gmail.com');g.fill('#rPass','12345678');G('reg');g.fill('#cCode','123456');G('code');s('new',True)
+    g.click('.gold');print(g.inner_text('#svc .err'));g.fill('.sv:nth-child(1) .pc','500');g.click('.sv:nth-child(2) .ck');G('svc');g.click('[data-sheet=shop]');g.fill('#sAddr','Кара-Суу');G('shop');g.click('[data-sheet=hours]');G('hours');print('steps',g.locator('.steps').count())
+    g.click('#tb [data-tab=settings]');g.click('#out');g.click('#role [data-go=find]');g.click('#scan');g.click('.pick');G('b1');g.click('#times button >> nth=0');G('b2');g.fill('#cName','Тимур');g.fill('#cTel','0700112233');G('b3');g.click('#b4 .go');g.click('#role [data-go=login]');g.fill('#lMail','a@gmail.com');g.fill('#lPass','1');G('login');s('booked');print('badge',g.inner_text('.bell b'))
+    k=6;r=-(-len(ims)//k);H=max(i.height for i in ims);o=Image.new('RGB',(k*(ims[0].width+10),r*(H+10)),'#888');[o.paste(i,((j%k)*(ims[0].width+10),(j//k)*(H+10))) for j,i in enumerate(ims)];o.thumbnail((2600,3000));o.save(out)
+    Image.open('/tmp/w1.png').save(out.replace('.','h.'));Image.open('/tmp/w2.png').save(out.replace('.','f.'))
+with sync_playwright() as p:
+    b=p.chromium.launch();run(b,'app.html',390,820,'/tmp/A.png');run(b,'index.html',1280,800,'/tmp/B.png')
