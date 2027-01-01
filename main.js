@@ -26,18 +26,15 @@
   // экран: заголовок, подзаголовок, куда ведёт «Назад», номер шага
   const SCR = {
     role: () => ['Кто вы?', 'Выберите, чтобы продолжить'],
-    login: () => ['Добро пожаловать!', 'Войдите в аккаунт или создайте новый', 'role'],
-    reg: () => ['Добро пожаловать!', 'Первое время бесплатно', 'role'],
-    code: () => ['Проверьте почту', `Код придёт на ${S.acc.mail}`, 'reg'],
+    login: () => ['Добро пожаловать!', 'Вход и регистрация одной кнопкой', 'role'],
     find: () => ['К кому записаться?', 'Регистрация не нужна', 'role'],
     b1: () => [shop.shop.name, [shop.shop.addr, shop.shop.mark].filter(Boolean).join(', '), 'find'],
     b2: () => ['Когда вам удобно?', `${picked().map(s => s.name).join(', ')}: ${sum(picked(), 'price')} сом`, 'b1'],
     b3: () => ['Осталось чуть-чуть', 'Кого записать?', 'b2'],
     b4: () => ['Вы записаны!', 'Ждём вас. Если не сможете прийти, отмените запись']
   };
-  const DEEP = ['code', 'b1', 'b2', 'b3', 'b4'];
+  const DEEP = ['b1', 'b2', 'b3', 'b4'];
   const draw = {
-    code() { $('cCode').value = ''; boxes(); },
     shop() { $('sName').value = S.shop.name; $('sAddr').value = S.shop.addr; $('sMark').value = S.shop.mark; },
     svc() {
       $('svs').innerHTML = S.svc.map((s, i) => `<div class="sv" data-i="${i}"><button type="button" class="ck" aria-pressed="${s.on}" aria-label="Выбрать: ${esc(s.name || 'своя услуга')}"></button><div>${s.own ? `<input class="nm" data-k="name" maxlength="40" placeholder="Название услуги" aria-label="Название услуги" value="${esc(s.name)}">` : `<b>${esc(s.name)}</b>`}<select data-k="dur" aria-label="Сколько минут">${[15, 20, 30, 45, 60, 90, 120].map(n => `<option value="${n}" ${n === +s.dur ? 'selected' : ''}>${n} минут</option>`).join('')}</select></div><input class="pc" data-k="price" inputmode="numeric" maxlength="6" placeholder="сом" aria-label="Цена в сомах" value="${esc(s.price)}"></div>`).join('');
@@ -60,7 +57,6 @@
     b4() { $('okSum').innerHTML = ticket(B.last.date, B.last.start, picked()); $('cancel').textContent = 'Отменить запись'; delete $('cancel').dataset.sure; $('cancel').hidden = false; }
   };
   const ticket = (d, m, l) => `<b>${day(d)} в ${Core.toTime(m)}</b><span>${esc(l.map(s => s.name).join(', '))}, ${sum(l, 'price')} сом<br>${esc(shop.shop.name)}, ${esc(shop.shop.addr)}</span>`;
-  const boxes = () => { const v = $('cCode').value; $('bx').querySelectorAll('b').forEach((b, i) => { b.textContent = v[i] || ''; b.className = i === v.length ? 'at' : ''; }); };
   const err = t => { const e = $(view).querySelector('.err'); if (e) e.textContent = t || ''; };
 
   function show(v, focus = true) {
@@ -79,19 +75,41 @@
   }
   const on = (id, f) => { $(id).onsubmit = e => { e.preventDefault(); f(); }; };
 
-  on('login', () => {
-    if (!check(['lMail', mail, 'Проверьте адрес Gmail'], ['lPass', v => v, 'Введите пароль'])) return;
-    $('lPass').value = ''; if (!S.acc.mail) S = sample(); S.in = true; save(); work('home');
-  });
-  $('forgot').onclick = () => { if (check(['lMail', mail, 'Сначала напишите свой Gmail'])) err('Ссылка для нового пароля будет приходить на Gmail, когда подключим сервер'); };
-  on('reg', () => {
-    if (!check(['rName', v => v.trim().length > 1, 'Напишите имя'], ['rTel', phone, 'Проверьте номер телефона'], ['rMail', mail, 'Проверьте адрес Gmail'], ['rPass', v => v.length >= 8, 'В пароле нужно не меньше 8 знаков'])) return;
-    S = { ...fresh(), acc: { name: $('rName').value.trim(), tel: $('rTel').value.trim(), mail: $('rMail').value.trim() } };
-    $('rPass').value = ''; save(); show('code'); $('cCode').focus({ preventScroll: true });
-  });
-  $('cCode').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); boxes(); };
-  on('code', () => { if (check(['cCode', v => v.length === 6, 'Введите 6 цифр из письма'])) { S.in = true; save(); work('home'); } });
-  $('again').onclick = () => err('Письма начнут приходить, когда подключим сервер');
+  /* ---------- вход через Google, как в main taxi ----------
+     Google возвращает ключ в адресе страницы, Supabase его проверяет и даёт аккаунт.
+     Оба ключа ниже открытые, их можно держать в коде сайта. Пока google пустой, работает только пример.
+     Вход через Apple будет в приложении на iPhone */
+  const SB = { url: 'https://xtsspivtbwaukvranpjs.supabase.co', key: 'sb_publishable_bKphwR1a_CBl7fwiDc81aQ_CetUoKAD', google: '' }, AKEY = 'main-barber-auth', GKEY = 'main-barber-google';
+  const FAIL = 'Не получилось войти через Google. Попробуйте ещё раз';
+  const rnd = () => [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+  const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, '0')).join('');
+  const gBusy = on => { $('google').disabled = on; $('gT').textContent = on ? 'Входим…' : 'Войти через Google'; };
+  addEventListener('pageshow', e => { if (e.persisted) gBusy(false); }); // вернулись кнопкой «Назад»
+  $('google').onclick = async () => {
+    if (!SB.google) return err('Вход через Google скоро включим. Пока откройте пример ниже');
+    gBusy(true); err('');
+    try {
+      const state = rnd(), nonce = rnd(); localStorage.setItem(GKEY, JSON.stringify({ state, nonce }));
+      location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: SB.google, redirect_uri: location.origin + location.pathname, response_type: 'id_token', scope: 'openid email profile', state, nonce: await sha(nonce), prompt: 'select_account' });
+    } catch { gBusy(false); err(FAIL); }
+  };
+  async function fromGoogle(h) { // вернулись от Google
+    let g = {}; try { g = JSON.parse(localStorage.getItem(GKEY)) || {}; localStorage.removeItem(GKEY); } catch { }
+    history.replaceState(null, '', location.pathname); $('splash')?.remove(); document.body.classList.add('go-now'); show('login', false);
+    if (h.get('error')) return h.get('error') === 'access_denied' ? 0 : err(FAIL);
+    if (!h.get('id_token') || !g.state || h.get('state') !== g.state) return err(FAIL);
+    gBusy(true); const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
+    try {
+      const r = await fetch(`${SB.url}/auth/v1/token?grant_type=id_token`, { method: 'POST', signal: c.signal, headers: { 'Content-Type': 'application/json', apikey: SB.key }, body: JSON.stringify({ provider: 'google', id_token: h.get('id_token'), nonce: g.nonce }) });
+      if (!r.ok) return err(FAIL); entered(await r.json());
+    } catch { err('Нет связи с сервером. Проверьте интернет и попробуйте снова'); } finally { clearTimeout(t); gBusy(false); }
+  }
+  const entered = d => { // вход выполнен: имя берём из Google
+    const u = d.user || {}, m = u.user_metadata || {}, mail = (u.email || '').toLowerCase();
+    try { localStorage.setItem(AKEY, JSON.stringify({ id: u.id, refresh: d.refresh_token })); } catch { }
+    if (S.demo || (S.acc.mail || '').toLowerCase() !== mail) S = { ...fresh(), acc: { name: m.full_name || m.name || mail.split('@')[0], tel: '', mail } };
+    S.in = true; save(); work('home');
+  };
   on('shop', () => {
     if (!check(['sName', v => v.trim().length > 1, 'Напишите название барбершопа'], ['sAddr', v => v.trim().length > 3, 'Напишите адрес, чтобы клиент вас нашёл'])) return;
     S.shop = { name: $('sName').value.trim(), addr: $('sAddr').value.trim(), mark: $('sMark').value.trim() }; save(); saved();
@@ -143,14 +161,8 @@
 
   document.addEventListener('input', e => { if (e.target.closest('.card,dialog')) { err(''); e.target.removeAttribute('aria-invalid'); } });
   document.addEventListener('click', e => {
-    const g = e.target.closest('[data-go]'), s = e.target.closest('[data-soc]');
+    const g = e.target.closest('[data-go]');
     if (g && g.dataset.go) show(g.dataset.go);
-    if (s) err(`Вход через ${s.dataset.soc} заработает, когда подключим сервер`);
-  });
-  all('.pw').forEach(f => {
-    const i = f.querySelector('input'), b = document.createElement('button'); b.type = 'button'; b.className = 'eye'; b.setAttribute('aria-label', 'Показать пароль'); b.setAttribute('aria-pressed', false);
-    b.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="no" d="M4 20L20 4"/></svg>';
-    b.onclick = () => { const on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', on); }; f.append(b);
   });
   $('splash').onclick = () => { $('splash').remove(); document.body.classList.add('go-now'); }; // нажатие пропускает заставку
   /* ---------- рабочее место барбера ---------- */
@@ -343,7 +355,7 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
       else x.status = st || undefined;
       save(); return saved(st === 'del' ? 'Запись отменена' : st === 'noshow' ? 'Отметили: не пришёл' : st ? 'Отметили: готово' : 'Запись вернулась');
     }
-    if (e.target.closest('#out')) { S.in = false; if (S.demo) S = fresh(); save(); show('role'); }
+    if (e.target.closest('#out')) { S.in = false; try { localStorage.removeItem(AKEY); } catch { } if (S.demo) S = fresh(); save(); show('role'); }
   });
   $('work').addEventListener('input', e => { if (e.target.id === 'cq') { W.q = e.target.value; const p = e.target.selectionStart; work('clients', false); $('cq').focus(); $('cq').setSelectionRange(p, p); } });
   $('work').addEventListener('change', e => {
@@ -353,8 +365,8 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
   });
   $('sampleB').onclick = () => { S = sample(); save(); work('home'); };
   setInterval(() => { if (view === 'work' && W.tab !== 'clients' && !document.hidden) work(W.tab, false); }, 60000);
-  const KEEP = ['lMail', 'rName', 'rTel', 'rMail', 'sName', 'sAddr', 'sMark', 'qName', 'cName', 'cTel'], hot = window.claude?.hot;
+  const KEEP = ['sName', 'sAddr', 'sMark', 'qName', 'cName', 'cTel'], hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ v: view, t: W.tab, f: KEEP.map(i => $(i).value) }));
-  const start = d => { if (S.in && !(d?.v && SCR[d.v])) return work(TAB[d?.t] ? d.t : 'home'); show(d?.v && SCR[d.v] && !/^b\d/.test(d.v) ? d.v : 'role', false); d?.f?.forEach((v, n) => { if (v) $(KEEP[n]).value = v; }); };
+  const start = d => { const h = new URLSearchParams(location.hash.slice(1)); if (h.has('state')) return fromGoogle(h); if (S.in && !(d?.v && SCR[d.v])) return work(TAB[d?.t] ? d.t : 'home'); show(d?.v && SCR[d.v] && !/^b\d/.test(d.v) ? d.v : 'role', false); d?.f?.forEach((v, n) => { if (v) $(KEEP[n]).value = v; }); };
   hot?.ready ? hot.ready(start) : start();
 }

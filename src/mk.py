@@ -30,19 +30,15 @@ css+='''
 .view{animation:vin .35s ease-out}@keyframes vin{from{opacity:0;transform:translateY(8px)}}
 @media(max-width:759px){.deep .hero{padding-top:26vw}[data-view=role] .sub{display:block}.back{left:6px;top:6px}}
 '''
-css+=open('work.css').read()+'body:not([data-view=login]):not([data-view=reg]) #sampleB{display:none!important}'
+css+=open('work.css').read()+'body:not([data-view=login]) #sampleB{display:none!important}'
 # подзаголовок на телефоне прячется только на входе
 def V(id_,body,tag='section',ex=''):return f'<{tag} class="view" id="{id_}" {ex} hidden>{body}</{tag}>\n'
-soc='<div class="or">или</div><div class="soc"><button type="button" data-soc="Google">Google</button><button type="button" data-soc="Apple">Apple</button></div>'
-tabs=lambda a:f'<div class="tabs" role="tablist"><button type="button" role="tab" data-go="login" aria-selected="{"true" if a=="login" else "false"}">Вход</button><button type="button" role="tab" data-go="reg" aria-selected="{"true" if a=="reg" else "false"}">Регистрация</button></div>'
 err='<p class="err" role="alert"></p>'
 chv=I('<path d="M9.500 5l6.500 7-6.500 7"/>')
 card=f'''<div class="card in"><button class="back" id="back" aria-label="Назад" hidden>{I('<path d="M14.500 5L8 12l6.500 7"/>')}</button>
 <div class="pr" id="pr" hidden></div><h1 id="hT" tabindex="-1" style="outline:0"></h1><p class="at" id="hN" hidden></p><p class="sub" id="hS"></p>
 '''+V('role',f'<button class="role" data-go="login"><i><span class="logo">{mark}</span></i><span><b>Я барбер</b><small>Веду записи и клиентов</small></span>{chv}</button><button class="role" data-go="find"><i>{cal}</i><span><b>Я клиент</b><small>Хочу записаться на стрижку</small></span>{chv}</button>')\
-+V('login',tabs('login')+fld(mailI,'lMail','email','Gmail','autocomplete="username"')+fld(lock,'lPass','password','Пароль','autocomplete="current-password"','pw')+f'<p class="forgot"><button type="button" id="forgot">Забыли пароль?</button></p>{err}<button class="go">Войти</button>{soc}','form','novalidate')\
-+V('reg',tabs('reg')+fld(user,'rName','text','Ваше имя','autocomplete="name" maxlength="40"')+fld(tel,'rTel','tel','Телефон','autocomplete="tel" maxlength="24"')+fld(mailI,'rMail','email','Gmail','autocomplete="email"')+fld(lock,'rPass','password','Придумайте пароль','autocomplete="new-password"','pw')+f'{err}<button class="go">Создать аккаунт</button>{soc}','form','novalidate')\
-+V('code',f'<div class="boxes"><div id="bx" aria-hidden="true">{"<b></b>"*6}</div><input id="cCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Код из письма, 6 цифр"></div><p class="hint">В просмотре подойдут любые 6 цифр</p>{err}<button class="go">Подтвердить</button><button type="button" class="link" id="again">Отправить ещё раз</button>','form','novalidate')\
++V('login',f'{err}<button type="button" class="go gg" id="google"><i><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.500c0-1.600-.1-2.700-.4-3.900H24v7.100h12c-.2 1.800-1.500 4.500-4.400 6.300l6.800 5.300C42.500 35.500 45 30.500 45 24.500z"/><path fill="#34A853" d="M24 46c5.900 0 10.900-1.900 14.500-5.300l-6.900-5.300c-1.800 1.300-4.300 2.200-7.600 2.200-5.800 0-10.700-3.800-12.500-9.100l-7 5.500C8.100 41.100 15.500 46 24 46z"/><path fill="#FBBC05" d="M11.500 28.500c-.5-1.400-.7-2.900-.7-4.500s.3-3.100.7-4.500l-7.100-5.500C2.900 17 2 20.400 2 24s.9 7 2.400 10z"/><path fill="#EA4335" d="M24 10.400c4.100 0 6.900 1.800 8.500 3.300l6.200-6C34.900 4.100 29.900 2 24 2 15.500 2 8.100 6.900 4.400 14l7.100 5.500C13.300 14.200 18.200 10.400 24 10.400z"/></svg></i><span id="gT">Войти через Google</span></button><p class="hint">Пароль и код не нужны. Если аккаунта ещё нет, он создастся сам</p>')\
 +V('find',f'<button type="button" class="role" id="scan"><i>{scan}</i><span><b>Сканировать QR-код</b><small>Он есть у вашего барбера</small></span>{chv}</button><div class="or">или найдите по имени</div>{fld(find,"qName","text","Имя барбера или барбершоп",chr(39)*0+"maxlength=40 autocomplete=off")}{err}<button class="go">Найти</button>','form','novalidate')\
 +V('b1',f'<div id="pk" style="margin-top:14px"></div>{err}<button class="go">Выбрать время</button>','form','novalidate')\
 +V('b2',f'<div class="days" id="days"></div><div class="times" id="times"></div>{err}<button class="go">Дальше</button>','form','novalidate')\
@@ -63,10 +59,10 @@ work=f'''<main class="work" id="work" hidden><div id="wv" tabindex="-1" style="o
 {sh('block',f'<div class="days" id="kD" style="margin-top:0"></div><div class="tm"><label>С<input type="time" id="kF"></label><label>До<input type="time" id="kT"></label></div><p class="hint">На это время клиенты не смогут записаться</p>{err}<button class="go">Закрыть время</button>')}
 </dialog><div id="toast" role="status"></div>
 '''
-nav=nav.replace('data-open="reg"','data-go="reg"')
+nav=nav.replace('data-open="reg"','data-go="login"')
 def page(site):
     title='main barber: онлайн-запись для барберов' if site else 'main barber: приложение'
-    desc='<meta name="claude:search" content="Просмотр сервиса main barber для записи к барберу. После заставки человек выбирает: барбер или клиент. Барбер регистрируется, вводит код из письма, указывает барбершоп, услуги, цены и часы и получает QR-код. Клиент находит барбера и записывается без регистрации. Сверху зал барбершопа, ниже белая форма. Barber booking sign-up flow.">\n' if site else ''
+    desc='<meta name="claude:search" content="Просмотр сервиса main barber для записи к барберу. После заставки человек выбирает: барбер или клиент. Барбер входит через Google, указывает барбершоп, услуги, цены и часы и получает QR-код. Клиент находит барбера и записывается без регистрации. Сверху зал барбершопа, ниже белая форма. Barber booking sign-up flow.">\n' if site else ''
     return f'''<!DOCTYPE html>
 <html lang="ru">
 <head>
