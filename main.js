@@ -272,7 +272,7 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
   function paint() {
     const d = dark(), [, , b, b2, card] = BGS[d ? 1 : 0].find(x => x[0] === L.bg[d ? 1 : 0]), ac = accent(L.ac, d), on = onAcc(ac), ink = d ? '#f6f3ef' : '#1a1613', el = d ? mix(card, '#ffffff', .07) : mix(b, '#1a1613', .04), soft = mix(card, ac, d ? .2 : .12);
     const v = { b, b2, card, sh: d ? mix(card, '#ffffff', .02) : card, ink, i2: mix(ink, b, d ? .18 : .25), mu: mix(ink, b, d ? .34 : .36), el, ln: d ? '#ffffff1c' : '#1a161317', ln2: d ? '#ffffff33' : '#1a161333', br: mix(ink, b, d ? .66 : .74),
-      ac, ac1: mix(ac, '#ffffff', on === '#ffffff' ? 0 : .2), ac2: L.ac === 'gold' ? mix(ac, '#8a5a1e', .12) : ac, on, at: readable(ac, [b, card, el, soft], d ? '#ffffff' : L.ac === 'gold' ? '#6e3f00' : '#000000'), atd: readable(accent(L.ac, true), ['#0c0a09', '#2c2622'], '#ffffff'), soft, soft2: ac + (d ? '40' : '4d'), edge: con(ac, b) < 1.9 ? '#ffffff26' : '#0000',
+      ac, ac1: mix(ac, '#ffffff', on === '#ffffff' ? 0 : .2), ac3: on === '#ffffff' ? mix(ac, '#000000', .2) : ac, ac2: L.ac === 'gold' ? mix(ac, '#8a5a1e', .12) : ac, on, at: readable(ac, [b, card, el, soft], d ? '#ffffff' : L.ac === 'gold' ? '#6e3f00' : '#000000'), atd: readable(accent(L.ac, true), ['#0c0a09', '#2c2622'], '#ffffff'), soft, soft2: ac + (d ? '40' : '4d'), edge: con(ac, b) < 1.9 ? '#ffffff26' : '#0000',
       ok: d ? '#6fd898' : '#1f7a3d', okb: d ? '#5fd38a24' : '#1f7a3d1c', rd: d ? '#f5a79b' : '#b3261e', rdb: d ? '#e4604f2b' : '#b3261e17', nav: b + 'f2', cs: d ? 'dark' : 'light', shd: d ? 'none' : '0 1px 2px #1a16130a,0 6px 20px #1a16130d', safe: d ? '#0000' : '#0c0a09' };
     const r = document.documentElement; r.dataset.th = d ? 'dark' : 'light'; for (const k in v) r.style.setProperty('--' + k, v[k]); tint();
   }
@@ -327,8 +327,15 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     W.list = id; // чтобы из записи вернуться к списку
     const t = now().date, l = real().filter(b => b.date === t && (id === 'tOn' || done(b))).sort(byTime), T = Core.toTime;
     if (!l.length) return sheet(id, `<p class="p" style="padding-bottom:8px">${id === 'tOn' ? 'На сегодня пока никто не записан' : id === 'tDone' ? 'Сегодня ещё никого не подстригли' : 'Сегодня денег пока нет. Они появятся после первой готовой стрижки'}</p>`);
-    const list = l.map(b => `<button class="rw tl" data-b="${b.id}"><time>${T(b.start)}</time><span><b>${esc(b.name)}</b><small>${esc(b.items.join(' + '))}${id === 'tEarn' ? `<br>${T(b.start)}–${T(b.end)}` : ''}</small></span>${id === 'tOn' ? pill(b) : `<em>${som(+b.price || 0)}</em>`}</button>`).join('');
-    sheet(id, id === 'tEarn' ? `<div class="chk"><p class="p">${+t.slice(8)} ${MON[+t.slice(5, 7) - 1]}, ${plural(l.length, 'чек', 'чека', 'чеков')}</p>${list}<div class="tot"><span>Итого</span><b>${som(l.reduce((a, b) => a + (+b.price || 0), 0))}</b></div></div>` : list, `${HEAD[id]}: ${l.length}`.replace(/^(Заработано сегодня):.*/, '$1'));
+    const n = now(), sm = a => a.reduce((x, b) => x + (+b.price || 0), 0), st = b => b.status === 'noshow' ? 'no' : done(b) ? 'ok' : inChair(b) ? 'now' : 'w';
+    const face = b => `<i class="p" aria-hidden="true">${esc(b.name.trim()[0].toUpperCase())}${st(b) === 'ok' ? `<u>${ic('chk')}</u>` : ''}</i>`, what = b => esc(b.items.join(' + '));
+    const line_ = b => id === 'tOn' && st(b) === 'now'
+      ? `<div class="q now">${face(b)}<div class="z"><div class="zr"><button data-b="${b.id}"><b>${esc(b.name)}</b><small>${what(b)} · ${som(+b.price || 0)}</small></button><button class="fin" data-fin="${b.id}">${ic('chk')}Готово</button></div><div class="pb"><i style="width:${Math.round((n.min - b.start) / (b.end - b.start) * 100)}%"></i></div><div class="pt"><span>${T(b.start)}</span><span>до ${T(b.end)}</span></div></div></div>`
+      : `<button class="q ${st(b)}" data-b="${b.id}">${face(b)}<span><b>${esc(b.name)}</b><small>${what(b)} · ${id === 'tOn' ? st(b) === 'no' ? 'не пришёл' : som(+b.price || 0) : `${T(b.start)}–${T(b.end)}`}</small></span><em>${id === 'tOn' ? T(b.start) : som(+b.price || 0).replace(' сом', '')}</em></button>`;
+    const c = k => l.filter(b => st(b) === k).length, left = sm(real().filter(b => b.date === t && !b.status && !done(b))), got = sm(l), men = k => plural(k, 'человек', 'человека', 'человек'), date = `${+t.slice(8)} ${MON[+t.slice(5, 7) - 1]}`;
+    const sub = id === 'tOn' ? `${men(l.length)}: ${[c('ok') && c('ok') + ' готово', c('now') && c('now') + ' в кресле', c('w') && plural(c('w'), 'ждёт', 'ждут', 'ждут'), c('no') && c('no') + ' не пришёл'].filter(Boolean).join(', ')}` : id === 'tDone' ? `${date}, ${men(l.length)}` : `${date}, ${plural(l.length, 'чек', 'чека', 'чеков')}`;
+    const money = id !== 'tEarn' ? '' : `<div class="tc"><small>Итого</small><div class="n">${som(got).replace(' сом', ' <span>сом</span>')}</div>${left ? `<div class="pb"><i style="width:${Math.round(got / (got + left) * 100)}%"></i></div><div class="pt"><span>Уже есть</span><span>ещё ждём ${som(left)}</span></div>` : ''}</div>`;
+    sheet(id, `<div class="dy"><p class="sb">${sub}</p>${money}<div class="L${id === 'tOn' ? '' : ' mny'}">${l.map(line_).join('')}</div></div>`);
   };
   const open2 = id => {
     if (/^t(On|Done|Earn)$/.test(id)) return today(id);
@@ -350,6 +357,7 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     if (b = q('data-day')) { W.day = b.dataset.day; return work('sched', false); }
     if (b = q('data-free')) return openAdd(W.day, +b.dataset.free);
     if (b = q('data-open')) { S.books = S.books.filter(x => x.id !== b.dataset.open); save(); work('sched', false); return toast('Время снова открыто'); }
+    if (b = q('data-fin')) { S.books.find(x => x.id === b.dataset.fin).status = 'done'; save(); work(W.tab, false); today('tOn'); return toast('Отметили: готово'); }
     if (b = q('data-b')) return actions(S.books.find(x => x.id === b.dataset.b));
     if (b = q('data-again')) { return openAdd('', null, S.books.find(x => x.id === b.dataset.again)); }
     if (b = q('data-st')) {
@@ -367,7 +375,10 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     i.onerror = () => toast('Это фото не открылось. Выберите другое'); i.src = u;
   });
   $('sampleB').onclick = () => { S = sample(); save(); work('home'); };
-  setInterval(() => { if (view === 'work' && !document.hidden) work(W.tab, false); }, 60000);
+  setInterval(() => {
+    if (document.hidden) return; if (view === 'work') return work(W.tab, false);
+    if (W.list && $('any').querySelector('.dy')) { const y = $('dlg').scrollTop, id = W.list; work(W.tab, false); today(id); $('dlg').scrollTop = y; } // открытый список сам меняется по времени
+  }, 60000);
   const KEEP = ['sName', 'sAddr', 'sMark', 'qName', 'cName', 'cTel'], hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ v: view, t: W.tab, f: KEEP.map(i => $(i).value) }));
   const start = d => { const h = new URLSearchParams(location.hash.slice(1)); if (h.has('state')) return fromGoogle(h); if (S.in && !(d?.v && SCR[d.v])) return work(TAB[d?.t] ? d.t : 'home'); show(d?.v && SCR[d.v] && !/^b\d/.test(d.v) ? d.v : 'role', false); d?.f?.forEach((v, n) => { if (v) $(KEEP[n]).value = v; }); };

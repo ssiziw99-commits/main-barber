@@ -199,9 +199,14 @@ button:disabled{cursor:default}.card .go:disabled{opacity:.65}.card .link:disabl
 @media(max-width:340px){.mon>.i{display:none}.mon b{grid-column:1/-1}}
 @media(min-width:600px) and (max-width:1240px){.mon>.i{display:none}.mon b{grid-column:1/-1;font-size:24px;line-height:33px}}
 button.mini{width:100%;padding:0;border-width:1px 0 0;background:none;color:inherit;text-align:left}button.mini:first-of-type{border:0}
-dialog .tl{color:inherit;text-align:left;cursor:pointer}.tl time{flex:none;width:50px;font-size:17px;font-weight:600}.tl em{flex:none;font-style:normal;font-weight:600;white-space:nowrap}
-.chk .tl{border-top:1px dashed var(--ln2);align-items:flex-start;padding:12px 0}.chk .p+.tl{border-top:1px dashed var(--ln2)}.tot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:15px 0 6px;border-top:2px solid var(--ink);font-size:18px;font-weight:600}.tot b{font-size:24px;font-weight:600;white-space:nowrap}
-.chk .p{margin-bottom:8px}
+/* окна карточек главной: клиенты на линии дня */
+.dy{padding-bottom:6px}.sb{margin:-6px 0 0;color:var(--mu);font-size:15px}.L{margin-top:16px}.q{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:73px;padding:0;border:0;background:none;color:inherit;text-align:left}.q>span{flex:1;min-width:0}.q b{display:block;font-size:17px;line-height:1.25;font-weight:700;overflow-wrap:anywhere}.q small{display:block;margin-top:2px;font-size:14px;line-height:1.3;color:var(--mu)}.q em{flex:none;font-style:normal;font-size:18px;font-weight:700;white-space:nowrap}.q.ok em{color:var(--mu)}.L.mny .q em{color:var(--ink)}
+.q:not(:last-child)::after{content:"";position:absolute;left:22px;top:calc(50% + 26px);bottom:calc(-50% + 26px);width:2px;background:var(--soft2)}.q:not(:last-child):has(+.now)::after{bottom:-16px}
+.q .p{position:relative;z-index:1;display:grid;place-items:center;flex:none;width:46px;height:46px;border:2px solid var(--soft2);border-radius:50%;background:var(--sh);color:var(--at);font-style:normal;font-size:18px;font-weight:700}.ok .p{background:var(--soft);border-color:var(--soft)}.p u{position:absolute;right:-5px;bottom:-5px;display:grid;place-items:center;width:22px;height:22px;border:2px solid var(--sh);border-radius:50%;background:var(--ac);color:var(--on);text-decoration:none}.p u .i{width:12px;height:12px;stroke-width:3.6}.q.no .p{border-color:var(--ln2);color:var(--mu)}.q.no b,.q.no em{color:var(--mu);text-decoration:line-through}.q.no small{color:var(--rd)}
+.q.now{align-items:flex-start;margin:8px 0}.q.now .p{margin-top:13px;background:var(--ac);border-color:var(--ac);color:var(--on)}.q.now .p::before{content:"";position:absolute;inset:-7px;border-radius:50%;background:var(--ac);opacity:.16;animation:pls 2.4s ease-in-out infinite}@keyframes pls{50%{transform:scale(1.12);opacity:.08}}.q.now:not(:last-child)::after{top:66px;bottom:-20px}
+.z{flex:1;min-width:0;padding:14px 15px 13px;border-radius:22px}.z,.tc{color:var(--on);background:linear-gradient(120deg,var(--ac),var(--ac3));box-shadow:0 12px 24px -6px var(--soft2)}.z small,.tc small{color:inherit}.zr{display:flex;align-items:center;gap:8px;margin-bottom:12px}.zr button:first-child{flex:1;min-width:0;min-height:44px;padding:0;border:0;background:none;color:inherit;text-align:left}.fin{display:flex;align-items:center;gap:5px;flex:none;min-height:44px;padding:0 14px 0 10px;border:0;border-radius:14px;background:var(--on);color:var(--ac);font-size:15px;font-weight:700}.fin .i{width:18px;height:18px;stroke-width:2.8}.pb{height:6px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--on) 27%,transparent)}.pb i{display:block;height:100%;border-radius:3px;background:var(--on)}.pt{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:14px;font-weight:600}
+.tc{margin-top:16px;padding:17px 20px;border-radius:26px}.tc small{font-size:15px}.tc .n{font-size:clamp(36px,12vw,48px);line-height:1.15;font-weight:800;letter-spacing:-1.8px;white-space:nowrap}.tc .n span{font-size:20px;font-weight:600;letter-spacing:0}.tc .pb{margin-top:12px}
+@media(prefers-reduced-motion:reduce){.q.now .p::before{animation:none}}
 body:not([data-view=login]) #sampleB{display:none!important}</style>
 </head>
 <body id="top" data-view="role" class="">
@@ -306,6 +311,6 @@ body:not([data-view=login]) #sampleB{display:none!important}</style>
 <form class="sh" id="block" novalidate hidden><div class="days" id="kD" style="margin-top:0"></div><div class="tm"><label>С<input type="time" id="kF"></label><label>До<input type="time" id="kT"></label></div><p class="hint">На это время клиенты не смогут записаться</p><p class="err" role="alert"></p><button class="go">Закрыть время</button></form>
 </dialog><div id="toast" role="status"></div>
 <script src="core.js?v=8fb562"></script>
-<script src="main.js?v=0a91d5"></script>
+<script src="main.js?v=c5380b"></script>
 </body>
 </html>

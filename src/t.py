@@ -1,7 +1,8 @@
 from playwright.sync_api import sync_playwright
 from PIL import Image
+CL='''(()=>{const R=Date,t=R.parse('2027-01-01T09:50:00Z');window.Date=class extends R{constructor(...a){a.length?super(...a):super(t)}static now(){return t}}})()'''
 def run(b,page,w,h,out):
-    c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1.3);g=c.new_page();g.on('pageerror',lambda e:print('ERR',e));g.goto('file:///home/claude/v12/'+page,wait_until='commit');g.wait_for_selector('#splash');g.wait_for_timeout(300);g.click('#splash');g.wait_for_timeout(2200);ims=[];CODE=0
+    c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1.3);c.add_init_script(CL);g=c.new_page();g.on('pageerror',lambda e:print('ERR',e));g.goto('file:///home/claude/v12/'+page,wait_until='commit');g.wait_for_selector('#splash');g.wait_for_timeout(300);g.click('#splash');g.wait_for_timeout(2200);ims=[];CODE=0
     def s(n,full=False):
         g.wait_for_timeout(650);f=f'/tmp/w{len(ims)}.png';g.screenshot(path=f,full_page=full);ims.append(Image.open(f).convert('RGB'));print(page,n,g.evaluate('[document.documentElement.scrollWidth,document.documentElement.scrollHeight]'))
     G=lambda v:g.click(f'#{v} .go')
