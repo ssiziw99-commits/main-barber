@@ -1,7 +1,7 @@
 import re,os,qrcode
 os.chdir('/home/claude/v5');ns={}
 exec(open('mk.py').read().split("js='''<script>")[0],ns)
-os.chdir('/home/claude/v11');globals().update({k:ns[k] for k in('splash','mark','I','user','lock','mailI','tel','fld','css','nav','base')})
+os.chdir('/home/claude/v12');globals().update({k:ns[k] for k in('splash','mark','I','user','lock','mailI','tel','fld','css','nav','base')})
 q=qrcode.QRCode(border=0);q.add_data('main barber: QR-код для примера');q.make();mt=q.get_matrix();n=len(mt)
 qr=f'<svg viewBox="0 0 {n} {n}" role="img" aria-label="QR-код для примера" shape-rendering="crispEdges"><path d="'+''.join(f'M{x} {y}h1v1h-1z' for y,r in enumerate(mt) for x,c in enumerate(r) if c)+'"/></svg>'
 cal=I('<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M9 15l2.200 2.200L15.500 13"/>');scan=I('<path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16"/><path d="M8 8h3v3H8zM13.500 8H16v2.500M8 13.500V16h2.500M13.500 13.500H16V16h-2.500z"/>')
@@ -37,7 +37,7 @@ soc='<div class="or">или</div><div class="soc"><button type="button" data-soc
 tabs=lambda a:f'<div class="tabs" role="tablist"><button type="button" role="tab" data-go="login" aria-selected="{"true" if a=="login" else "false"}">Вход</button><button type="button" role="tab" data-go="reg" aria-selected="{"true" if a=="reg" else "false"}">Регистрация</button></div>'
 err='<p class="err" role="alert"></p>'
 card=f'''<div class="card in"><button class="back" id="back" aria-label="Назад" hidden>{I('<path d="M14.500 5L8 12l6.500 7"/>')}</button><span class="logo">{mark}</span>
-<div class="pr" id="pr" hidden></div><h1 id="hT" tabindex="-1" style="outline:0"></h1><p class="sub" id="hS"></p>
+<div class="pr" id="pr" hidden></div><h1 id="hT" tabindex="-1" style="outline:0"></h1><p class="at" id="hN" hidden></p><p class="sub" id="hS"></p>
 '''+V('role',f'<button class="role" data-go="login"><span class="logo">{mark}</span><span><b>Я барбер</b><small>Веду записи и клиентов</small></span></button><button class="role" data-go="find">{cal}<span><b>Я клиент</b><small>Хочу записаться на стрижку</small></span></button>')\
 +V('login',tabs('login')+fld(mailI,'lMail','email','Gmail','autocomplete="username"')+fld(lock,'lPass','password','Пароль','autocomplete="current-password"','pw')+f'<p class="forgot"><button type="button" id="forgot">Забыли пароль?</button></p>{err}<button class="go">Войти</button>{soc}','form','novalidate')\
 +V('reg',tabs('reg')+fld(user,'rName','text','Ваше имя','autocomplete="name" maxlength="40"')+fld(tel,'rTel','tel','Телефон','autocomplete="tel" maxlength="24"')+fld(mailI,'rMail','email','Gmail','autocomplete="email"')+fld(lock,'rPass','password','Придумайте пароль','autocomplete="new-password"','pw')+f'{err}<button class="go">Создать аккаунт</button>{soc}','form','novalidate')\
@@ -52,9 +52,9 @@ save='Сохранить'
 sh=lambda i,b:f'<form class="sh" id="{i}" novalidate hidden>{b}</form>'
 chair=I('<path d="M6 4h4l1 9h6a1.500 1.500 0 0 1 0 3H8.500zM12 16v4M8 20h8M12 9h5"/>')
 work=f'''<main class="work" id="work" hidden><div id="wv" tabindex="-1" style="outline:0"></div>
-<nav class="tabbar" id="tb" aria-label="Разделы"><div class="lg"><span class="logo">{mark}</span><span class="logo" style="width:auto;height:auto"><b>main</b> barber</span></div></nav></main>
+<nav class="tabbar" id="tb" aria-label="Разделы"><div class="lg" id="lg"></div></nav><p class="app">{mark.replace("<svg ","<svg class='ml' ",1)}<span>Приложение <b>main barber</b><br>from MIFCODE</span></p></main>
 <dialog id="dlg" aria-labelledby="dT"><div class="dh"><h2 id="dT" tabindex="-1"></h2><button type="button" id="dX" aria-label="Закрыть">{I('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div><div class="sh" id="any" hidden></div>
-{sh('shop',fld(shopI,'sName','text','Название или ваше имя','maxlength="40"')+fld(pin,'sAddr','text','Адрес','maxlength="90" autocomplete="street-address"')+fld(flag,'sMark','text','Ориентир (необязательно)','maxlength="90"')+f'{err}<button class="go">{save}</button>')}
+{sh('shop',fld(shopI,'sName','text','Название вашего барбершопа','maxlength="40"')+fld(pin,'sAddr','text','Адрес','maxlength="90" autocomplete="street-address"')+fld(flag,'sMark','text','Ориентир (необязательно)','maxlength="90"')+f'{err}<button class="go">{save}</button>')}
 {sh('svc',f'<div id="svs"></div><button type="button" class="link" id="addS">+ Добавить свою</button>{err}<button class="go">{save}</button>')}
 {sh('hours',f'<div class="dw" id="dw"></div><div class="tm"><label>Начало<input type="time" id="hF"></label><label>Конец<input type="time" id="hT2"></label><label>Обед с<input type="time" id="hB"></label><label>До<input type="time" id="hE"></label></div><p class="hint">Без обеда? Оставьте эти поля пустыми</p>{err}<button class="go">{save}</button>')}
 <div class="sh" id="ready" hidden><div class="qr">{qr}</div><p class="hint" style="margin-top:0">Клиент наводит камеру и записывается сам. Это код для примера, настоящий появится на сервере</p></div>
