@@ -69,7 +69,7 @@
     $('hN').hidden = !own || v === 'b1'; $('hN').textContent = own ? shop.shop.name : ''; document.body.classList.toggle('deep', DEEP.includes(v));
     for (const k in SCR) $(k).hidden = k !== v;
     $('hT').textContent = t; $('hS').textContent = s; $('back').hidden = !back; $('back').dataset.go = back || '';
-    err(''); draw[v] && draw[v](); scrollTo(0, 0); if (focus) $('hT').focus({ preventScroll: true });
+    err(''); draw[v] && draw[v](); tint(); scrollTo(0, 0); if (focus) $('hT').focus({ preventScroll: true });
   }
   const mail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()), phone = v => { const n = v.replace(/\D/g, '').length; return n >= 9 && n <= 15; };
   function check(...rules) { // первая ошибка: текст и курсор в это поле
@@ -154,7 +154,7 @@
   });
   $('splash').onclick = () => { $('splash').remove(); document.body.classList.add('go-now'); }; // нажатие пропускает заставку
   /* ---------- рабочее место барбера ---------- */
-  const P = { home: '<path d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500V14h-5v6.500H5a1 1 0 0 1-1-1z"/>', ppl: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 19.500c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.500 3.500 5"/>', cal: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>', calp: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/>', set: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>', ok: '<circle cx="12" cy="12" r="8.500"/><path d="M8.300 12.300l2.600 2.600 4.800-5.300"/>', chk: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>', go: '<path d="M9.500 5l6.500 7-6.500 7"/>', dots: '<circle cx="5" cy="12" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="19" cy="12" r="1.700"/>', bars: '<path d="M5 20v-7h3.500v7zM10.300 20V5h3.500v15zM15.500 20V9.500H19V20z"/>', scis: '<circle cx="6.500" cy="17.500" r="2.700"/><circle cx="17.500" cy="17.500" r="2.700"/><path d="M8.200 15.300L17 4M15.800 15.300L7 4"/>', clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.500l3.500 2"/>', pin: '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM17.500 17.500H20V20h-2.500z"/>', card: '<rect x="3" y="5.500" width="18" height="13" rx="3"/><path d="M3 10h18"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M14 4H5v16h9M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>' };
+  const P = { home: '<path d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500V14h-5v6.500H5a1 1 0 0 1-1-1z"/>', ppl: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 19.500c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.500 3.500 5"/>', cal: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>', calp: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/>', set: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>', ok: '<circle cx="12" cy="12" r="8.500"/><path d="M8.300 12.300l2.600 2.600 4.800-5.300"/>', chk: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>', moon: '<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>', phone: '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/>', brush: '<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.600-2.200-.5-1.500.4-2.800 2-2.800h2c1.800 0 2.900-1.200 2.900-3.200 0-5-3.800-8.800-8.500-8.800z"/><path d="M8 11h.01M11 7.800h.01M15.200 8.500h.01" stroke-width="2.600"/>', star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>', go: '<path d="M9.500 5l6.500 7-6.500 7"/>', dots: '<circle cx="5" cy="12" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="19" cy="12" r="1.700"/>', bars: '<path d="M5 20v-7h3.500v7zM10.300 20V5h3.500v15zM15.500 20V9.500H19V20z"/>', scis: '<circle cx="6.500" cy="17.500" r="2.700"/><circle cx="17.500" cy="17.500" r="2.700"/><path d="M8.200 15.300L17 4M15.800 15.300L7 4"/>', clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.500l3.500 2"/>', pin: '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM17.500 17.500H20V20h-2.500z"/>', card: '<rect x="3" y="5.500" width="18" height="13" rx="3"/><path d="M3 10h18"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M14 4H5v16h9M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>' };
   const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
   const TABS = [['home', 'Главная', 'home'], ['ppl', 'Клиенты', 'clients'], ['cal', 'Расписание', 'sched'], ['set', 'Настройки', 'settings']];
   // вывеска в зале: название барбершопа этого барбера, а не приложения
@@ -229,7 +229,7 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     },
     settings() {
       const p = S.svc.filter(s => s.on && s.price).map(s => `${s.name} ${s.price}`).join(', ');
-      return `<div class="ph1"><h1>Настройки</h1></div><div class="nar"><div class="box me">${ava(S.acc.name, S.photo)}<div><b>${esc(S.acc.name)}</b><small>${esc(S.acc.mail)}</small><label><input type="file" id="ph" accept="image/*">${S.photo ? 'Поменять фото' : 'Поставить фото'}</label></div></div><div class="box list">${line('scis', 'Услуги и цены', p || 'Ещё не указаны', 'svc')}${line('clock', 'Дни и часы', hoursText(), 'hours')}${line('pin', 'Название и адрес', [S.shop.name, S.shop.addr].filter(Boolean).join(', ') || 'Ещё не указаны', 'shop')}${line('qr', 'Мой QR-код', 'Клиенты записываются по нему', 'ready')}${line('card', 'Подписка', 'Сейчас бесплатно', 'sub')}</div><button class="ln red" id="out" style="margin-top:12px">${ic('out')}Выйти</button></div>`;
+      return `<div class="ph1"><h1>Настройки</h1></div><div class="nar"><div class="box me">${ava(S.acc.name, S.photo)}<div><b>${esc(S.acc.name)}</b><small>${esc(S.acc.mail)}</small><label><input type="file" id="ph" accept="image/*">${S.photo ? 'Поменять фото' : 'Поставить фото'}</label></div></div><div class="box list">${line('scis', 'Услуги и цены', p || 'Ещё не указаны', 'svc')}${line('clock', 'Дни и часы', hoursText(), 'hours')}${line('pin', 'Название и адрес', [S.shop.name, S.shop.addr].filter(Boolean).join(', ') || 'Ещё не указаны', 'shop')}${line('qr', 'Мой QR-код', 'Клиенты записываются по нему', 'ready')}${line('card', 'Подписка', 'Сейчас бесплатно', 'sub')}${line('brush', 'Оформление', `${MODES.find(m => m[0] === L.mode)[2]}, ${ACC.find(a => a[0] === L.ac)[1].toLowerCase()}`, 'look')}</div><button class="ln red" id="out" style="margin-top:12px">${ic('out')}Выйти</button></div>`;
     }
   };
   function hoursText() { const d = S.week.map((v, i) => v ? i : -1).filter(i => i >= 0); return (d.length === 7 ? 'Каждый день' : d.length > 2 && d[d.length - 1] - d[0] === d.length - 1 ? `${WD[d[0]]}–${WD[d[d.length - 1]]}` : d.map(i => WD[i]).join(', ')) + `, ${S.from}–${S.to}`; }
@@ -241,13 +241,41 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     const ds = document.querySelector('#wv .days'); if (ds && x) ds.scrollLeft = x;
     $('lg').textContent = S.shop.name || S.acc.name; $('tb').querySelectorAll('button').forEach(b => b.remove());
     $('tb').insertAdjacentHTML('beforeend', TABS.map(([i, n, k]) => `<button data-tab="${k}" ${k === t ? 'aria-current="page"' : ''}>${ic(i)}${n}</button>`).join(''));
-    if (anim) { scrollTo(0, 0); }
+    tint(); if (anim) scrollTo(0, 0);
   }
   let tt; const toast = t => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 2600); };
 
+  /* оформление: тема, фон и цвет кнопок. Хранится на этом устройстве, как в main taxi */
+  const MODES = [['light', 'sun', 'Светлая'], ['dark', 'moon', 'Тёмная'], ['system', 'phone', 'Как в телефоне']];
+  const ACC = [['gold', 'Золотой', '#e6c08a'], ['mono', 'Строгий', ''], ['red', 'Красный', '#c9302c'], ['blue', 'Синий', '#1e5bb8'], ['teal', 'Бирюзовый', '#0c7480'], ['green', 'Зелёный', '#2e7d32'], ['violet', 'Фиолетовый', '#6a3fb5'], ['pink', 'Розовый', '#c2185b']];
+  // фон: ключ, название, фон, подсветка, карточка
+  const BGS = [[['white', 'Белый', '#ffffff', '#ffffff', '#ffffff'], ['cream', 'Кремовый', '#f6efe4', '#faf5ec', '#fffdf9'], ['grey', 'Серый', '#eceff2', '#f2f4f6', '#ffffff']], [['black', 'Чёрный', '#0a0908', '#1b1512', '#14110f'], ['navy', 'Ночной синий', '#0a1122', '#14203c', '#121b32'], ['graph', 'Графит', '#1a1c20', '#24272c', '#25282e']]];
+  const LKEY = 'main-barber-look', mq = matchMedia('(prefers-color-scheme: dark)');
+  const L = { mode: 'light', bg: ['white', 'black'], ac: 'gold' };
+  try { const o = JSON.parse(localStorage.getItem(LKEY)) || {}; if (MODES.some(m => m[0] === o.mode)) L.mode = o.mode; if (ACC.some(a => a[0] === o.ac)) L.ac = o.ac; [0, 1].forEach(i => { if (BGS[i].some(b => b[0] === o.bg?.[i])) L.bg[i] = o.bg[i]; }); } catch { }
+  const saveLook = () => { try { localStorage.setItem(LKEY, JSON.stringify(L)); } catch { } };
+  const dark = () => L.mode === 'dark' || L.mode === 'system' && mq.matches;
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = a => '#' + a.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+  const mix = (a, b, t) => hex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) * t));
+  const lum = h => rgb(h).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+  const con = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  const readable = (c, on, to) => { let t = 0, v = c; while (t < 1 && on.some(u => con(v, u) < 4.6)) v = mix(c, to, t = Math.min(1, t + .04)); return v; }; // надписи цвета кнопок всегда читаются
+  const accent = (k, d) => ACC.find(a => a[0] === k)[2] || (d ? '#f3f1ee' : '#1b1816'), onAcc = c => con(c, '#ffffff') > 4.5 ? '#ffffff' : '#17110a';
+  function paint() {
+    const d = dark(), [, , b, b2, card] = BGS[d ? 1 : 0].find(x => x[0] === L.bg[d ? 1 : 0]), ac = accent(L.ac, d), on = onAcc(ac), ink = d ? '#f6f3ef' : '#1a1613', el = d ? mix(card, '#ffffff', .07) : mix(b, '#1a1613', .04), soft = mix(card, ac, d ? .2 : .12);
+    const v = { b, b2, card, sh: d ? mix(card, '#ffffff', .02) : card, ink, i2: mix(ink, b, d ? .18 : .25), mu: mix(ink, b, d ? .34 : .36), el, ln: d ? '#ffffff1c' : '#1a161317', ln2: d ? '#ffffff33' : '#1a161333', br: mix(ink, b, d ? .66 : .74),
+      ac, ac1: mix(ac, '#ffffff', on === '#ffffff' ? 0 : .2), ac2: L.ac === 'gold' ? mix(ac, '#8a5a1e', .12) : ac, on, at: readable(ac, [b, card, el, soft], d ? '#ffffff' : L.ac === 'gold' ? '#6e3f00' : '#000000'), atd: readable(accent(L.ac, true), ['#0c0a09', '#2c2622'], '#ffffff'), soft, soft2: ac + (d ? '40' : '4d'), edge: con(ac, b) < 1.9 ? '#ffffff26' : '#0000',
+      ok: d ? '#6fd898' : '#1f7a3d', okb: d ? '#5fd38a24' : '#1f7a3d1c', rd: d ? '#f5a79b' : '#b3261e', rdb: d ? '#e4604f2b' : '#b3261e17', nav: b + 'f2', cs: d ? 'dark' : 'light', shd: d ? 'none' : '0 1px 2px #1a16130a,0 6px 20px #1a16130d', safe: d ? '#0000' : '#0c0a09' };
+    const r = document.documentElement; r.dataset.th = d ? 'dark' : 'light'; for (const k in v) r.style.setProperty('--' + k, v[k]); tint();
+  }
+  const tint = () => { document.querySelector('meta[name=theme-color]').content = $('work').hidden || W.tab === 'home' && !dark() ? '#0c0a09' : document.documentElement.style.getPropertyValue('--b'); };
+  mq.addEventListener('change', () => { if (L.mode === 'system') paint(); });
+  const lookHtml = () => { const d = dark(), n = d ? 1 : 0, ac = accent(L.ac, d); return `<div class="look"><h3>Тема</h3><div class="g3">${MODES.map(([k, i, t]) => `<button data-look="mode:${k}" aria-pressed="${k === L.mode}">${ic(i)}${t}</button>`).join('')}</div><h3>Фон</h3><div class="g3">${BGS[n].map(([k, t, b]) => `<button data-look="bg:${k}" aria-pressed="${k === L.bg[n]}"><span class="sw" style="background:${b}"><i style="background:${mix(b, d ? '#ffffff' : '#1a1613', .14)}"></i><i style="background:${ac}"></i></span>${t}</button>`).join('')}</div><h3>Цвет кнопок</h3><div class="g4">${ACC.map(([k, t]) => { const c = accent(k, d); return `<button data-look="ac:${k}" aria-pressed="${k === L.ac}"><i style="background:${c};color:${onAcc(c)}">${k === L.ac ? ic('chk') : ''}</i>${t}</button>`; }).join('')}</div><div class="gold demo2" aria-hidden="true">${ic('calp')}Так выглядит кнопка</div></div>`; };
+  paint();
+
   /* окна снизу */
   const A = { ids: [], date: '', start: null, kd: '' };
-  const HEAD = { svc: 'Услуги и цены', hours: 'Дни и часы', shop: 'Название и адрес', ready: 'Мой QR-код', add: 'Записать клиента', block: 'Закрыть время', news: 'Новые записи', sub: 'Подписка' };
+  const HEAD = { svc: 'Услуги и цены', hours: 'Дни и часы', shop: 'Название и адрес', ready: 'Мой QR-код', add: 'Записать клиента', block: 'Закрыть время', news: 'Новые записи', sub: 'Подписка', look: 'Оформление' };
   const close = () => { $('dlg').close(); view = 'work'; };
   function sheet(id, html, title) {
     document.querySelectorAll('#dlg .sh').forEach(e => e.hidden = true);
@@ -285,18 +313,20 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     S.books.push({ id: uid(), block: true, date: A.kd, start: a, end: b, name: 'Закрыто', items: [], price: 0 }); save(); W.day = A.kd; saved('Время закрыто');
   });
   const actions = b => { const call = b.tel ? `<a class="ln" style="color:inherit;text-decoration:none" href="tel:${esc(b.tel.replace(/[^\d+]/g, ''))}">Позвонить, ${esc(b.tel)}</a>` : '';
-    sheet('act', `<p style="color:#cfc8c0">${day(b.date)}, ${Core.toTime(b.start)}–${Core.toTime(b.end)}<br>${esc(b.items.join(' + '))}, ${som(b.price)}</p>${inChair(b) ? `<button class="go" data-st="done" data-id="${b.id}">Готово</button>` : ''}${b.status !== 'noshow' ? !done(b) && !inChair(b) ? '' : `<button class="ln" data-st="noshow" data-id="${b.id}">Не пришёл</button>` : `<button class="ln" data-st="" data-id="${b.id}">Вернуть запись</button>`}${call}${!done(b) ? `<button class="ln red" data-st="del" data-id="${b.id}">Отменить запись</button>` : ''}`, b.name); };
+    sheet('act', `<p class="p">${day(b.date)}, ${Core.toTime(b.start)}–${Core.toTime(b.end)}<br>${esc(b.items.join(' + '))}, ${som(b.price)}</p>${inChair(b) ? `<button class="go" data-st="done" data-id="${b.id}">Готово</button>` : ''}${b.status !== 'noshow' ? !done(b) && !inChair(b) ? '' : `<button class="ln" data-st="noshow" data-id="${b.id}">Не пришёл</button>` : `<button class="ln" data-st="" data-id="${b.id}">Вернуть запись</button>`}${call}${!done(b) ? `<button class="ln red" data-st="del" data-id="${b.id}">Отменить запись</button>` : ''}`, b.name); };
   const open2 = id => {
     if (id === 'add') return openAdd(W.tab === 'sched' ? W.day : '');
     if (id === 'block') { A.kd = W.tab === 'sched' ? W.day : ''; $('kF').value = $('kT').value = ''; }
-    if (id === 'sub') return sheet(id, '<p style="color:#cfc8c0">Сейчас всё бесплатно. Когда пробное время закончится, здесь можно будет оплатить подписку.</p>');
-    if (id === 'news') { const l = real().filter(b => b.by === 'site').sort(byTime).filter(b => !past(b)); sheet(id, l.map(b => row(b, 1)).join('') || '<p style="color:#cfc8c0;padding-bottom:8px">Здесь будут клиенты, которые записались сами по QR-коду</p>'); real().forEach(b => b.seen = true); save(); return work(W.tab, false), view = 'any'; }
+    if (id === 'look') return sheet(id, lookHtml());
+    if (id === 'sub') return sheet(id, '<p class="p">Сейчас всё бесплатно. Когда пробное время закончится, здесь можно будет оплатить подписку.</p>');
+    if (id === 'news') { const l = real().filter(b => b.by === 'site').sort(byTime).filter(b => !past(b)); sheet(id, l.map(b => row(b, 1)).join('') || '<p class="p" style="padding-bottom:8px">Здесь будут клиенты, которые записались сами по QR-коду</p>'); real().forEach(b => b.seen = true); save(); return work(W.tab, false), view = 'any'; }
     sheet(id);
   };
   $('dX').onclick = close; $('dlg').addEventListener('close', () => { if (!$('work').hidden) view = 'work'; });
   $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) close(); });
   document.addEventListener('click', e => {
     const q = a => e.target.closest(`#work [${a}],#dlg [${a}]`); let b;
+    if (b = q('data-look')) { const [k, v] = b.dataset.look.split(':'); if (k === 'bg') L.bg[dark() ? 1 : 0] = v; else L[k] = v; saveLook(); work(W.tab, false); paint(); view = 'any'; $('any').innerHTML = lookHtml(); return $('any').querySelector(`[data-look="${k}:${v}"]`)?.focus({ preventScroll: true }); }
     if (b = q('data-tab')) return work(b.dataset.tab);
     if (b = q('data-sheet')) return open2(b.dataset.sheet);
     if (b = q('data-bar')) { W.bar = +b.dataset.bar; return work('home', false); }
