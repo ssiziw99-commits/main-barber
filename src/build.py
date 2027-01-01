@@ -1,10 +1,10 @@
 # собирает страницы для сайта: значки, манифест и номера версий, чтобы телефон не держал старые файлы
 import re,hashlib,shutil,os
 D='/home/claude/main-barber/'
-J=['hall-phone.jpg','hall-phone-clean.jpg','room.jpg','room-clean.jpg']
+J=['hall-phone.jpg','hall-phone-clean.jpg']
 v=lambda n:hashlib.md5(open(n,'rb').read()).hexdigest()[:6]
 ver=lambda s:re.sub(r'(?<=["\'`(])(hall-phone(?:-clean)?\.jpg|room(?:-clean)?\.jpg)',lambda m:f'{m[1]}?v={v(m[1])}',s)
-j=ver(open('main.js').read()).replace('`room${q}.jpg`',f"q ? 'room-clean.jpg?v={v('room-clean.jpg')}' : 'room.jpg?v={v('room.jpg')}'").replace('`hall-phone${q}.jpg`',f"q ? 'hall-phone-clean.jpg?v={v('hall-phone-clean.jpg')}' : 'hall-phone.jpg?v={v('hall-phone.jpg')}'")
+j=ver(open('main.js').read())
 open(D+'main.js','w').write(j);h=hashlib.md5(j.encode()).hexdigest()[:6]
 for n in J+['core.js']:shutil.copy(n,D)
 for n in('index.html','app.html'):

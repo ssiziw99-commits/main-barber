@@ -27,7 +27,7 @@
   const SCR = {
     role: () => ['Кто вы?', 'Выберите, чтобы продолжить'],
     login: () => ['Добро пожаловать!', 'Войдите в аккаунт или создайте новый', 'role'],
-    reg: () => ['Новый аккаунт', 'Первое время бесплатно', 'role'],
+    reg: () => ['Добро пожаловать!', 'Первое время бесплатно', 'role'],
     code: () => ['Проверьте почту', `Код придёт на ${S.acc.mail}`, 'reg'],
     find: () => ['К кому записаться?', 'Регистрация не нужна', 'role'],
     b1: () => [shop.shop.name, [shop.shop.addr, shop.shop.mark].filter(Boolean).join(', '), 'find'],
@@ -65,7 +65,7 @@
 
   function show(v, focus = true) {
     const [t, s, back] = SCR[v](); view = v; $('work').hidden = true; document.body.classList.remove('in-work');
-    document.body.dataset.view = v; const own = /^b\d/.test(v), pic = document.querySelector('.hero>picture'), q = own ? '-clean' : ''; if ((pic.dataset.q || '') !== q) { pic.dataset.q = q; pic.querySelector('source').srcset = q ? 'room-clean.jpg?v=0a3f06' : 'room.jpg?v=bc0e94'; pic.querySelector('img').src = q ? 'hall-phone-clean.jpg?v=7d92b5' : 'hall-phone.jpg?v=1d7aa5'; }
+    document.body.dataset.view = v; const own = /^b\d/.test(v), src = own ? 'hall-phone-clean.jpg?v=7d92b5' : 'hall-phone.jpg?v=1d7aa5'; if ($('hI').dataset.s !== src) { if ($('hI').dataset.s || own) $('hI').src = src; $('hI').dataset.s = src; } $('hG').innerHTML = own ? sign(shop.shop.name) : ''; // у клиента на стене вывеска его барбера
     $('hN').hidden = !own || v === 'b1'; $('hN').textContent = own ? shop.shop.name : ''; document.body.classList.toggle('deep', DEEP.includes(v));
     for (const k in SCR) $(k).hidden = k !== v;
     $('hT').textContent = t; $('hS').textContent = s; $('back').hidden = !back; $('back').dataset.go = back || '';

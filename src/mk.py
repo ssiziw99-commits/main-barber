@@ -36,13 +36,14 @@ def V(id_,body,tag='section',ex=''):return f'<{tag} class="view" id="{id_}" {ex}
 soc='<div class="or">или</div><div class="soc"><button type="button" data-soc="Google">Google</button><button type="button" data-soc="Apple">Apple</button></div>'
 tabs=lambda a:f'<div class="tabs" role="tablist"><button type="button" role="tab" data-go="login" aria-selected="{"true" if a=="login" else "false"}">Вход</button><button type="button" role="tab" data-go="reg" aria-selected="{"true" if a=="reg" else "false"}">Регистрация</button></div>'
 err='<p class="err" role="alert"></p>'
-card=f'''<div class="card in"><button class="back" id="back" aria-label="Назад" hidden>{I('<path d="M14.500 5L8 12l6.500 7"/>')}</button><span class="logo">{mark}</span>
+chv=I('<path d="M9.500 5l6.500 7-6.500 7"/>')
+card=f'''<div class="card in"><button class="back" id="back" aria-label="Назад" hidden>{I('<path d="M14.500 5L8 12l6.500 7"/>')}</button>
 <div class="pr" id="pr" hidden></div><h1 id="hT" tabindex="-1" style="outline:0"></h1><p class="at" id="hN" hidden></p><p class="sub" id="hS"></p>
-'''+V('role',f'<button class="role" data-go="login"><span class="logo">{mark}</span><span><b>Я барбер</b><small>Веду записи и клиентов</small></span></button><button class="role" data-go="find">{cal}<span><b>Я клиент</b><small>Хочу записаться на стрижку</small></span></button>')\
+'''+V('role',f'<button class="role" data-go="login"><i><span class="logo">{mark}</span></i><span><b>Я барбер</b><small>Веду записи и клиентов</small></span>{chv}</button><button class="role" data-go="find"><i>{cal}</i><span><b>Я клиент</b><small>Хочу записаться на стрижку</small></span>{chv}</button>')\
 +V('login',tabs('login')+fld(mailI,'lMail','email','Gmail','autocomplete="username"')+fld(lock,'lPass','password','Пароль','autocomplete="current-password"','pw')+f'<p class="forgot"><button type="button" id="forgot">Забыли пароль?</button></p>{err}<button class="go">Войти</button>{soc}','form','novalidate')\
 +V('reg',tabs('reg')+fld(user,'rName','text','Ваше имя','autocomplete="name" maxlength="40"')+fld(tel,'rTel','tel','Телефон','autocomplete="tel" maxlength="24"')+fld(mailI,'rMail','email','Gmail','autocomplete="email"')+fld(lock,'rPass','password','Придумайте пароль','autocomplete="new-password"','pw')+f'{err}<button class="go">Создать аккаунт</button>{soc}','form','novalidate')\
 +V('code',f'<div class="boxes"><div id="bx" aria-hidden="true">{"<b></b>"*6}</div><input id="cCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Код из письма, 6 цифр"></div><p class="hint">В просмотре подойдут любые 6 цифр</p>{err}<button class="go">Подтвердить</button><button type="button" class="link" id="again">Отправить ещё раз</button>','form','novalidate')\
-+V('find',f'<button type="button" class="role" id="scan">{scan}<span><b>Сканировать QR-код</b><small>Он есть у вашего барбера</small></span></button><div class="or">или найдите по имени</div>{fld(find,"qName","text","Имя барбера или барбершоп",chr(39)*0+"maxlength=40 autocomplete=off")}{err}<button class="go">Найти</button>','form','novalidate')\
++V('find',f'<button type="button" class="role" id="scan"><i>{scan}</i><span><b>Сканировать QR-код</b><small>Он есть у вашего барбера</small></span>{chv}</button><div class="or">или найдите по имени</div>{fld(find,"qName","text","Имя барбера или барбершоп",chr(39)*0+"maxlength=40 autocomplete=off")}{err}<button class="go">Найти</button>','form','novalidate')\
 +V('b1',f'<div id="pk" style="margin-top:14px"></div>{err}<button class="go">Выбрать время</button>','form','novalidate')\
 +V('b2',f'<div class="days" id="days"></div><div class="times" id="times"></div>{err}<button class="go">Дальше</button>','form','novalidate')\
 +V('b3','<div class="sum" id="bSum"></div>'+fld(user,'cName','text','Ваше имя','autocomplete="name" maxlength="40"')+fld(tel,'cTel','tel','Телефон','autocomplete="tel" maxlength="24"')+f'{err}<button class="go">Записаться</button>','form','novalidate')\
@@ -65,7 +66,7 @@ work=f'''<main class="work" id="work" hidden><div id="wv" tabindex="-1" style="o
 nav=nav.replace('data-open="reg"','data-go="reg"')
 def page(site):
     title='main barber: онлайн-запись для барберов' if site else 'main barber: приложение'
-    desc='<meta name="claude:search" content="Просмотр сервиса main barber для записи к барберу. После заставки человек выбирает: барбер или клиент. Барбер регистрируется, вводит код из письма, указывает барбершоп, услуги, цены и часы и получает QR-код. Клиент находит барбера и записывается без регистрации. Фон: тёмный зал барбершопа. Barber booking sign-up flow.">\n' if site else ''
+    desc='<meta name="claude:search" content="Просмотр сервиса main barber для записи к барберу. После заставки человек выбирает: барбер или клиент. Барбер регистрируется, вводит код из письма, указывает барбершоп, услуги, цены и часы и получает QR-код. Клиент находит барбера и записывается без регистрации. Сверху зал барбершопа, ниже белая форма. Barber booking sign-up flow.">\n' if site else ''
     return f'''<!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -77,8 +78,7 @@ def page(site):
 <style>{css}</style>
 </head>
 <body id="top" data-view="role" class="{'' if site else 'isapp'}">
-{splash}<header class="hero"><picture><source media="(min-width:760px)" srcset="room.jpg"><img src="hall-phone.jpg" alt="Тёмный зал барбершопа: кожаное кресло и светящаяся вывеска main barber"></picture>
-{nav if site else ''}
+{splash}<header class="hero"><div class="hall"><div class="mv"><img id="hI" src="hall-phone.jpg" alt="Зал барбершопа: кожаное кресло и светящаяся вывеска"><div id="hG" aria-hidden="true"></div></div></div>
 {card}
 {base if site else ''}</header>
 {work}<script src="core.js"></script>
