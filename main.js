@@ -212,10 +212,10 @@
       const fresh_ = r.filter(b => b.by === 'site' && !b.seen).length, rate = S.rates.length ? (S.rates.reduce((a, n) => a + n, 0) / S.rates.length).toFixed(1) : '';
       const need = [!S.svc.some(s => s.on && s.price) && line('scis', 'Поставьте цены', 'Стрижка, борода и другое', 'svc'), (!S.shop.name || !S.shop.addr) && line('pin', 'Название и адрес', 'Как называется ваш барбершоп и где он', 'shop'), !S.hOk && line('clock', 'Проверьте дни и часы', `Сейчас стоит ${hoursText()}`, 'hours')].filter(Boolean);
       const earn = r.filter(b => b.date === t && done(b)).reduce((a, b) => a + (+b.price || 0), 0); // только готовые, без «не пришёл»
-      const stat = (i, n, t, d, sp, go) => `<button class="box stat" data-tab="${go}">${ic(i)}<b>${n}</b>${diff(d)}<small>${t}</small>${spark(sp)}</button>`;
+      const stat = (i, n, t, d, sp, go) => `<button class="box stat" data-sheet="${go}">${ic(i)}<b>${n}</b>${diff(d)}<small>${t}</small>${spark(sp)}</button>`;
       return `<div class="top"><div class="wall" aria-hidden="true"><img src="hall-phone-clean.jpg?v=7d92b5" alt="">${sign(S.shop.name || S.acc.name)}</div><div class="bar">${S.shop.name ? `<span class="nm">${esc(S.shop.name)}</span>` : '<button class="nm nn" data-sheet="shop">Назвать барбершоп</button>'}<button class="bell" data-sheet="news" aria-label="Новые записи: ${fresh_}">${ic('bell')}${fresh_ ? `<b>${fresh_}</b>` : ''}</button><button class="av" data-tab="settings" aria-label="Мои данные">${S.photo ? `<img src="${esc(S.photo)}" alt="">` : esc((S.acc.name || 'М')[0].toUpperCase())}</button></div><div class="hi"><h1>Привет${S.acc.name ? ', ' + esc(S.acc.name) : ''}!</h1><p>Хорошего рабочего дня</p></div></div>
 ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты могли записаться</h2>${need.join('')}</div>` : ''}
-<div class="stats">${stat('cal', on(t), 'Сегодня записано', on(t) - on(y), last7(on), 'sched')}${stat('ok', dn(t), 'Сделано сегодня', 0, last7(dn), 'sched')}<div class="box stat">${ic('star')}<b>${rate || '–'}</b><em></em><small>${rate ? 'Рейтинг' : 'Оценок пока нет'}</small></div><button class="box stat mon" data-tab="sched">${ic('card')}<b>${som(earn).replace(' сом', '<i>сом</i>')}</b><small>Заработано сегодня</small></button></div>
+<div class="stats">${stat('cal', on(t), 'Сегодня записано', on(t) - on(y), last7(on), 'tOn')}${stat('ok', dn(t), 'Сделано сегодня', 0, last7(dn), 'tDone')}<div class="box stat">${ic('star')}<b>${rate || '–'}</b><em></em><small>${rate ? 'Рейтинг' : 'Оценок пока нет'}</small></div><button class="box stat mon" data-sheet="tEarn">${ic('card')}<b>${som(earn).replace(' сом', '<i>сом</i>')}</b><small>Заработано сегодня</small></button></div>
 <button class="gold" data-sheet="add">${ic('calp')}Записать клиента<span class="ar">${ic('go')}</span></button>
 <div class="cols"><div class="box list"><div class="hd">${ic('cal')}<h2>Ближайшие записи</h2><button class="more" data-tab="sched">Все записи →</button></div>${next.map(b => row(b, 1)).join('') || '<p class="empty">Здесь появятся ваши клиенты</p>'}</div>
 <div class="two"><div class="box"><div class="hd"><h2>Статистика за неделю</h2></div><p class="wk">${WD[W.bar]}: ${plural(wk[W.bar].length, 'запись', 'записи', 'записей')}<br>${som(sum(wk[W.bar], 'price'))}</p><div class="bars">${WD.map((d, i) => `<button data-bar="${i}" class="${i === td ? 'td' : ''}" aria-pressed="${i === W.bar}" aria-label="${d}: ${wk[i].length}"><i style="height:${Math.round(wk[i].length / mx * 92)}px"></i>${d}</button>`).join('')}</div></div>
@@ -283,7 +283,7 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
 
   /* окна снизу */
   const A = { ids: [], date: '', start: null, kd: '' };
-  const HEAD = { svc: 'Услуги и цены', hours: 'Дни и часы', shop: 'Название и адрес', ready: 'Мой QR-код', add: 'Записать клиента', block: 'Закрыть время', news: 'Новые записи', sub: 'Подписка', look: 'Оформление' };
+  const HEAD = { svc: 'Услуги и цены', hours: 'Дни и часы', shop: 'Название и адрес', ready: 'Мой QR-код', add: 'Записать клиента', block: 'Закрыть время', news: 'Новые записи', sub: 'Подписка', look: 'Оформление', tOn: 'Сегодня записано', tDone: 'Сделано сегодня', tEarn: 'Заработано сегодня' };
   const close = () => { $('dlg').close(); view = 'work'; };
   function sheet(id, html, title) {
     document.querySelectorAll('#dlg .sh').forEach(e => e.hidden = true);
@@ -321,8 +321,17 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     S.books.push({ id: uid(), block: true, date: A.kd, start: a, end: b, name: 'Закрыто', items: [], price: 0 }); save(); W.day = A.kd; saved('Время закрыто');
   });
   const actions = b => { const call = b.tel ? `<a class="ln" style="color:inherit;text-decoration:none" href="tel:${esc(b.tel.replace(/[^\d+]/g, ''))}">Позвонить, ${esc(b.tel)}</a>` : '';
-    sheet('act', `<p class="p">${day(b.date)}, ${Core.toTime(b.start)}–${Core.toTime(b.end)}<br>${esc(b.items.join(' + '))}, ${som(b.price)}</p>${inChair(b) ? `<button class="go" data-st="done" data-id="${b.id}">Готово</button>` : ''}${done(b) || b.status === 'noshow' ? `<button class="${b.status === 'noshow' ? 'ln' : 'go'}" data-again="${b.id}">Записать снова</button>` : ''}${call}${b.status !== 'noshow' ? !done(b) && !inChair(b) ? '' : `<button class="ln" data-st="noshow" data-id="${b.id}">Не пришёл</button>` : `<button class="ln" data-st="" data-id="${b.id}">Вернуть запись</button>`}${!done(b) ? `<button class="ln red" data-st="del" data-id="${b.id}">Отменить запись</button>` : ''}`, b.name); };
+    sheet('act', `<p class="p">${day(b.date)}, ${Core.toTime(b.start)}–${Core.toTime(b.end)}<br>${esc(b.items.join(' + '))}, ${som(b.price)}</p>${inChair(b) ? `<button class="go" data-st="done" data-id="${b.id}">Готово</button>` : ''}${done(b) || b.status === 'noshow' ? `<button class="${b.status === 'noshow' ? 'ln' : 'go'}" data-again="${b.id}">Записать снова</button>` : ''}${call}${b.status !== 'noshow' ? !done(b) && !inChair(b) ? '' : `<button class="ln" data-st="noshow" data-id="${b.id}">Не пришёл</button>` : `<button class="ln" data-st="" data-id="${b.id}">Вернуть запись</button>`}${!done(b) ? `<button class="ln red" data-st="del" data-id="${b.id}">Отменить запись</button>` : ''}${W.list ? `<button class="link" data-sheet="${W.list}" style="display:block;margin:10px auto 0">Назад к списку</button>` : ''}`, b.name); };
+  // карточки главной: кто записан сегодня, кого уже подстригли, от кого пришли деньги
+  const today = id => {
+    W.list = id; // чтобы из записи вернуться к списку
+    const t = now().date, l = real().filter(b => b.date === t && (id === 'tOn' || done(b))).sort(byTime), T = Core.toTime;
+    if (!l.length) return sheet(id, `<p class="p" style="padding-bottom:8px">${id === 'tOn' ? 'На сегодня пока никто не записан' : id === 'tDone' ? 'Сегодня ещё никого не подстригли' : 'Сегодня денег пока нет. Они появятся после первой готовой стрижки'}</p>`);
+    const list = l.map(b => `<button class="rw tl" data-b="${b.id}"><time>${T(b.start)}</time><span><b>${esc(b.name)}</b><small>${esc(b.items.join(' + '))}${id === 'tEarn' ? `<br>${T(b.start)}–${T(b.end)}` : ''}</small></span>${id === 'tOn' ? pill(b) : `<em>${som(+b.price || 0)}</em>`}</button>`).join('');
+    sheet(id, id === 'tEarn' ? `<div class="chk"><p class="p">${+t.slice(8)} ${MON[+t.slice(5, 7) - 1]}, ${plural(l.length, 'чек', 'чека', 'чеков')}</p>${list}<div class="tot"><span>Итого</span><b>${som(l.reduce((a, b) => a + (+b.price || 0), 0))}</b></div></div>` : list, `${HEAD[id]}: ${l.length}`.replace(/^(Заработано сегодня):.*/, '$1'));
+  };
   const open2 = id => {
+    if (/^t(On|Done|Earn)$/.test(id)) return today(id);
     if (id === 'add') return openAdd(W.tab === 'sched' ? W.day : '');
     if (id === 'block') { A.kd = W.tab === 'sched' ? W.day : ''; $('kF').value = $('kT').value = ''; }
     if (id === 'look') return sheet(id, lookHtml());
@@ -330,7 +339,7 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     if (id === 'news') { const l = real().filter(b => b.by === 'site').sort(byTime).filter(b => !past(b)); sheet(id, l.map(b => row(b, 1)).join('') || '<p class="p" style="padding-bottom:8px">Здесь будут клиенты, которые записались сами по QR-коду</p>'); real().forEach(b => b.seen = true); save(); return work(W.tab, false), view = 'any'; }
     sheet(id);
   };
-  $('dX').onclick = close; $('dlg').addEventListener('close', () => { if (!$('work').hidden) view = 'work'; });
+  $('dX').onclick = close; $('dlg').addEventListener('close', () => { W.list = ''; if (!$('work').hidden) view = 'work'; });
   $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) close(); });
   document.addEventListener('click', e => {
     const q = a => e.target.closest(`#work [${a}],#dlg [${a}]`); let b;
