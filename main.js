@@ -215,7 +215,7 @@
       const stat = (i, n, t, d, sp, go) => `<button class="box stat" data-sheet="${go}">${ic(i)}<b>${n}</b>${diff(d)}<small>${t}</small>${spark(sp)}</button>`;
       return `<div class="top"><div class="wall" aria-hidden="true"><img src="hall-phone-clean.jpg?v=7d92b5" alt="">${sign(S.shop.name || S.acc.name)}</div><div class="bar">${S.shop.name ? `<span class="nm">${esc(S.shop.name)}</span>` : '<button class="nm nn" data-sheet="shop">Назвать барбершоп</button>'}<button class="bell" data-sheet="news" aria-label="Новые записи: ${fresh_}">${ic('bell')}${fresh_ ? `<b>${fresh_}</b>` : ''}</button><button class="av" data-tab="settings" aria-label="Мои данные">${S.photo ? `<img src="${esc(S.photo)}" alt="">` : esc((S.acc.name || 'М')[0].toUpperCase())}</button></div><div class="hi"><h1>Привет${S.acc.name ? ', ' + esc(S.acc.name) : ''}!</h1><p>Хорошего рабочего дня</p></div></div>
 ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты могли записаться</h2>${need.join('')}</div>` : ''}
-<div class="stats">${stat('cal', on(t), 'Сегодня записано', on(t) - on(y), last7(on), 'tOn')}${stat('ok', dn(t), 'Сделано сегодня', 0, last7(dn), 'tDone')}<div class="box stat">${ic('star')}<b>${rate || '–'}</b><em></em><small>${rate ? 'Рейтинг' : 'Оценок пока нет'}</small></div><button class="box stat mon" data-sheet="tEarn">${ic('card')}<b>${som(earn).replace(' сом', '<i>сом</i>')}</b><small>Заработано сегодня</small></button></div>
+<div class="stats">${stat('cal', on(t), 'Сегодня записано', on(t) - on(y), last7(on), 'tOn')}${stat('ok', dn(t), 'Сделано сегодня', 0, last7(dn), 'tDone')}<button class="box stat" data-sheet="rate">${ic('star')}<b>${rate || '–'}</b><em></em><small>${rate ? 'Рейтинг' : 'Оценок пока нет'}</small></button><button class="box stat mon" data-sheet="tEarn">${ic('card')}<b>${som(earn).replace(' сом', '<i>сом</i>')}</b><small>Заработано сегодня</small></button></div>
 <button class="gold" data-sheet="add">${ic('calp')}Записать клиента<span class="ar">${ic('go')}</span></button>
 <div class="cols"><div class="box list"><div class="hd">${ic('cal')}<h2>Ближайшие записи</h2><button class="more" data-tab="sched">Все записи →</button></div>${next.map(b => row(b, 1)).join('') || '<p class="empty">Здесь появятся ваши клиенты</p>'}</div>
 <div class="two"><div class="box"><div class="hd"><h2>Статистика за неделю</h2></div><p class="wk">${WD[W.bar]}: ${plural(wk[W.bar].length, 'запись', 'записи', 'записей')}<br>${som(sum(wk[W.bar], 'price'))}</p><div class="bars">${WD.map((d, i) => `<button data-bar="${i}" class="${i === td ? 'td' : ''}" aria-pressed="${i === W.bar}" aria-label="${d}: ${wk[i].length}"><i style="height:${Math.round(wk[i].length / mx * 92)}px"></i>${d}</button>`).join('')}</div></div>
@@ -283,7 +283,7 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
 
   /* окна снизу */
   const A = { ids: [], date: '', start: null, kd: '' };
-  const HEAD = { svc: 'Услуги и цены', hours: 'Дни и часы', shop: 'Название и адрес', ready: 'Мой QR-код', add: 'Записать клиента', block: 'Закрыть время', news: 'Новые записи', sub: 'Подписка', look: 'Оформление', tOn: 'Сегодня записано', tDone: 'Сделано сегодня', tEarn: 'Заработано сегодня' };
+  const HEAD = { svc: 'Услуги и цены', hours: 'Дни и часы', shop: 'Название и адрес', ready: 'Мой QR-код', add: 'Записать клиента', block: 'Закрыть время', news: 'Новые записи', sub: 'Подписка', look: 'Оформление', rate: 'Рейтинг', tOn: 'Сегодня записано', tDone: 'Сделано сегодня', tEarn: 'Заработано сегодня' };
   const close = () => { $('dlg').close(); view = 'work'; };
   function sheet(id, html, title) {
     document.querySelectorAll('#dlg .sh').forEach(e => e.hidden = true);
@@ -342,6 +342,7 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     if (id === 'add') return openAdd(W.tab === 'sched' ? W.day : '');
     if (id === 'block') { A.kd = W.tab === 'sched' ? W.day : ''; $('kF').value = $('kT').value = ''; }
     if (id === 'look') return sheet(id, lookHtml());
+    if (id === 'rate') return sheet(id, `<p class="p">Здесь появятся оценки ваших клиентов. После стрижки клиент сможет поставить от 1 до 5 звёзд и написать пару слов.</p><p class="p" style="margin-top:10px;padding-bottom:8px">${S.demo ? 'Сейчас оценки ещё не работают. Число на карточке стоит для примера.' : 'Сейчас оценки ещё не работают, мы их готовим.'}</p>`);
     if (id === 'sub') return sheet(id, '<p class="p">Сейчас всё бесплатно. Когда пробное время закончится, здесь можно будет оплатить подписку.</p>');
     if (id === 'news') { const l = real().filter(b => b.by === 'site').sort(byTime).filter(b => !past(b)); sheet(id, l.map(b => row(b, 1)).join('') || '<p class="p" style="padding-bottom:8px">Здесь будут клиенты, которые записались сами по QR-коду</p>'); real().forEach(b => b.seen = true); save(); return work(W.tab, false), view = 'any'; }
     sheet(id);
