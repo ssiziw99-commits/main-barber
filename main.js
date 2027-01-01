@@ -236,7 +236,7 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
 
   function work(t, anim = true) {
     if (S.demo && S.demo !== now().date) { const k = S; S = sample(); S.photo = k.photo; save(); }
-    view = 'work'; W.tab = t; $('work').hidden = false; document.body.classList.add('in-work'); document.body.classList.remove('deep'); document.body.dataset.view = 'work';
+    view = 'work'; W.tab = t; $('work').hidden = false; document.body.classList.add('in-work', 'go-now'); /* go-now: после выхода форма не ждёт заставку */ document.body.classList.remove('deep'); document.body.dataset.view = 'work';
     const x = document.querySelector('#wv .days')?.scrollLeft; $('wv').innerHTML = `<div class="${anim ? 'wv' : ''}">${TAB[t]()}</div>`;
     const ds = document.querySelector('#wv .days'); if (ds && x) ds.scrollLeft = x;
     $('lg').textContent = S.shop.name || S.acc.name; $('tb').querySelectorAll('button').forEach(b => b.remove());
