@@ -194,6 +194,9 @@ button:disabled{cursor:default}.card .go:disabled{opacity:.65}.card .link:disabl
 [data-th=dark] .gg{background:#131314;color:#e3e3e3;border-color:#8e918f}[data-th=dark] .gg:hover{background:#242527}[data-th=dark] .ap{background:#fff;color:#000;border-color:#fff}[data-th=dark] .ap:hover{background:#e8e8e8}
 #login .err:not(:empty){margin-top:12px;text-align:center}.card #login .hint{margin:14px auto 0;text-align:center;text-wrap:balance}
 [data-view=login] .sub{display:block}
+.stat b{white-space:nowrap}.stat b i{margin-left:5px;font-style:normal;font-size:15px;letter-spacing:0;color:var(--i2)}
+.mon b{grid-column:2/-1}@media(max-width:400px){.mon{column-gap:9px}.mon b{font-size:clamp(19px,6.1vw,24px)}.mon b i{font-size:13px;margin-left:3px}}
+@media(max-width:340px){.mon>.i{display:none}.mon b{grid-column:1/-1}}
 body:not([data-view=login]) #sampleB{display:none!important}</style>
 </head>
 <body id="top" data-view="role" class="">
@@ -298,6 +301,6 @@ body:not([data-view=login]) #sampleB{display:none!important}</style>
 <form class="sh" id="block" novalidate hidden><div class="days" id="kD" style="margin-top:0"></div><div class="tm"><label>С<input type="time" id="kF"></label><label>До<input type="time" id="kT"></label></div><p class="hint">На это время клиенты не смогут записаться</p><p class="err" role="alert"></p><button class="go">Закрыть время</button></form>
 </dialog><div id="toast" role="status"></div>
 <script src="core.js?v=8fb562"></script>
-<script src="main.js?v=2d049a"></script>
+<script src="main.js?v=bf90eb"></script>
 </body>
 </html>
