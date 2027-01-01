@@ -289,27 +289,46 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     document.querySelectorAll('#dlg .sh').forEach(e => e.hidden = true);
     const k = html == null ? id : 'any'; if (html != null) $('any').innerHTML = html;
     $(k).hidden = false; view = k; $('dT').textContent = title || HEAD[id]; err(''); draw[id] && draw[id](); $('dlg').querySelectorAll('[aria-invalid]').forEach(i => i.removeAttribute('aria-invalid'));
-    if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0; $('dT').focus({ preventScroll: true });
+    if (!$('dlg').open) $('dlg').showModal(); if (id === 'add') { spin($('aD'), A.date); spin($('aT'), A.start); } $('dlg').scrollTop = 0; $('dT').focus({ preventScroll: true });
   }
   const saved = t => { close(); work(W.tab, false); toast(t || 'Сохранено'); };
   const strip = (cur, f) => Array.from({ length: Core.DAYS_AHEAD }, (_, i) => Core.addDays(now().date, i)).map(d => `<button type="button" data-d="${d}" aria-pressed="${d === cur}" ${f && !f(d) ? 'disabled' : ''}>${d === now().date ? 'сегодня' : WD[Core.weekday(d)]}<b>${+d.slice(8)}</b>${MON[+d.slice(5, 7) - 1].slice(0, 3)}</button>`).join('');
   const aSvc = () => S.svc.filter(s => A.ids.includes(s.id));
   // барбер может записать и того, кто уже пришёл: время с ближайшего получаса
   const aSlots = d => { const n = now(); return Core.freeSlots({ ...cfg(S), step: 15 }, busy(S), d, sum(aSvc(), 'dur') || 30, { date: n.date, min: n.min - 45 }); };
+  /* барабан дня и времени, как в айфоне: крутится пальцем, колесом или стрелками, занятого времени в нём нет */
+  const ROW = 38, at = c => Math.max(0, Math.min(c.children.length - 1, Math.round(c.scrollTop / ROW)));
+  const shade = c => { const k = at(c); [...c.children].forEach((e, i) => { e.dataset.k = Math.min(3, Math.abs(i - k)); e.setAttribute('aria-selected', i === k); }); if (c.children[k]?.id) c.setAttribute('aria-activedescendant', c.children[k].id); };
+  const spin = (c, v, smooth) => { const i = [...c.children].findIndex(e => e.dataset.v === String(v)); if (i < 0) return; c.scrollTo({ top: i * ROW, behavior: smooth ? 'smooth' : 'instant' }); if (!smooth) shade(c); };
+  function hours_() { // свободное время выбранного дня; если прежнее не подходит, берём ближайшее
+    const f = aSlots(A.date), n = now(), want = A.start ?? (A.date === n.date ? n.min : 0);
+    A.start = f.includes(A.start) ? A.start : f.find(m => m >= want) ?? f[f.length - 1] ?? null;
+    $('aT').innerHTML = f.map(m => `<div role="option" id="t${m}" data-v="${m}">${Core.toTime(m)}</div>`).join('') || `<div class="off">${S.week[Core.weekday(A.date)] ? 'нет мест' : 'выходной'}</div>`;
+    A.start == null ? ($('aT').scrollTop = 0, shade($('aT'))) : spin($('aT'), A.start);
+  }
+  function settle(c) { // барабан остановился: запоминаем, что под полоской
+    const v = c.children[at(c)]?.dataset.v; if (!v || !$('dlg').open) return; err('');
+    if (c === $('aT')) A.start = +v; else if (v !== A.date) { A.date = v; hours_(); }
+  }
+  for (const c of [$('aD'), $('aT')]) {
+    let t; c.onscroll = () => { shade(c); clearTimeout(t); t = setTimeout(() => settle(c), 110); };
+    c.onclick = e => { const o = e.target.closest('[data-v]'); if (o) spin(c, o.dataset.v, true); };
+    c.onkeydown = e => { const k = { ArrowDown: 1, ArrowUp: -1, PageDown: 4, PageUp: -4 }[e.key]; if (!k) return; e.preventDefault(); const o = c.children[Math.max(0, Math.min(c.children.length - 1, at(c) + k))]; if (o?.dataset.v) { spin(c, o.dataset.v); settle(c); } };
+  }
   draw.add = () => {
     $('aS').innerHTML = S.svc.filter(s => s.on && s.price).map(s => `<button type="button" class="pick" data-id="${esc(s.id)}"><span class="ck" aria-pressed="${A.ids.includes(s.id)}"></span><span><b>${esc(s.name)}</b><small>${+s.dur} минут</small></span><em>${som(s.price)}</em></button>`).join('');
     const free = d => aSlots(d).length, ds = Array.from({ length: Core.DAYS_AHEAD }, (_, i) => Core.addDays(now().date, i)); if (!A.date || !free(A.date)) A.date = ds.find(free) || ds[0];
-    const f = aSlots(A.date); if (!f.includes(A.start)) A.start = null; const x = $('aD').scrollLeft; $('aD').innerHTML = strip(A.date, free); $('aD').scrollLeft = x;
-    $('aT').innerHTML = f.map(m => `<button type="button" data-m="${m}" aria-pressed="${m === A.start}">${Core.toTime(m)}</button>`).join('') || '<p class="hint">Свободного времени нет</p>';
+    const html = ds.map(d => `<div role="option" id="d${d}" data-v="${d}" class="${free(d) ? '' : 'off'}">${d === ds[0] ? 'Сегодня' : d === ds[1] ? 'Завтра' : `${WD[Core.weekday(d)][0].toUpperCase() + WD[Core.weekday(d)].slice(1)}, ${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]}`}</div>`).join('');
+    if ($('aD').innerHTML !== html) $('aD').innerHTML = html;
+    hours_(); spin($('aD'), A.date);
   };
   draw.block = () => { A.kd = A.kd || now().date; $('kD').innerHTML = strip(A.kd); };
   const openAdd = (date, start, c) => { if (!S.svc.some(s => s.on && s.price)) { sheet('svc'); return err('Сначала поставьте цены, потом можно записывать'); } const f = S.svc.find(s => s.on && s.price); Object.assign(A, { ids: [f.id], date: date || '', start: start ?? null }); $('aName').value = c ? c.name : ''; $('aTel').value = c && c.tel || ''; sheet('add'); };
   $('aS').onclick = e => { const b = e.target.closest('.pick'); if (!b) return; const id = b.dataset.id; A.ids = A.ids.includes(id) ? A.ids.filter(x => x !== id) : [...A.ids, id]; draw.add(); err(''); };
-  $('aD').onclick = e => { const b = e.target.closest('button'); if (b) { A.date = b.dataset.d; A.start = null; draw.add(); } };
-  $('aT').onclick = e => { const b = e.target.closest('button'); if (b) { A.start = +b.dataset.m; draw.add(); err(''); } };
   $('kD').onclick = e => { const b = e.target.closest('button'); if (b) { A.kd = b.dataset.d; draw.block(); } };
   on('add', () => {
-    if (!A.ids.length) return err('Выберите услугу'); if (A.start == null) return err('Выберите время');
+    settle($('aD')); settle($('aT')); // нажали, пока барабан ещё крутится
+    if (!A.ids.length) return err('Выберите услугу'); if (A.start == null) return err('В этот день нет свободного времени. Выберите другой');
     if (!check(['aName', v => v.trim().length > 1, 'Напишите имя клиента'], ['aTel', v => !v.trim() || phone(v), 'Проверьте номер телефона'])) return;
     if (!aSlots(A.date).includes(A.start)) { draw.add(); return err('Это время уже занято. Выберите другое'); }
     S.books.push({ id: uid(), date: A.date, start: A.start, end: A.start + sum(aSvc(), 'dur'), name: $('aName').value.trim(), tel: $('aTel').value.trim(), items: aSvc().map(s => s.name), price: sum(aSvc(), 'price'), seen: true });

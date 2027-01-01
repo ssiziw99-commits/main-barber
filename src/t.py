@@ -9,7 +9,7 @@ def run(b,page,w,h,out):
     s('role');g.click('#role [data-go=login]');s('login');g.click('#google');s('loginerr')
     g.click('#sampleB');s('home');s('homefull',True)
     g.click('.bell');s('news');g.click('#dX');print('badge',g.locator('.bell b').count())
-    g.click('.gold');s('add');g.click('#aT button >> nth=1');g.fill('#aName','Тест');G('add');g.wait_for_timeout(300);print('toast',g.inner_text('#toast'))
+    g.click('.gold');s('add');g.click('#aT [data-v] >> nth=1');g.wait_for_timeout(600);g.fill('#aName','Тест');G('add');g.wait_for_timeout(300);print('toast',g.inner_text('#toast'))
     g.click('#tb [data-tab=sched]');s('sched',True);g.click('.days button:nth-child(2)');g.click('.sch .ln');g.fill('#kF','16:00');g.fill('#kT','17:00');G('block');g.wait_for_timeout(300);s('sched2');g.click('.free >> nth=0');s('free')
     g.click('#dX');g.click('.dots >> nth=0');s('act2');g.click('#dX');g.click('.days button:nth-child(1)');g.click('.dots >> nth=0');s('act');g.click('[data-st=noshow]')
     g.click('#tb [data-tab=home]');g.click('.mini >> nth=0');s('last');n=g.inner_text('#dT');g.click('[data-again]');print('again',n,g.input_value('#aName'),g.input_value('#aTel'));s('again');g.click('#dX')
