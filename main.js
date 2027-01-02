@@ -132,7 +132,7 @@
   const slug = s => { const t = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', ң: 'n', о: 'o', ө: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ү: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' };
     if (s.slug) return s.slug; const w = ((s.job ? s.acc.name : s.shop.name) || s.acc.name || 'barber').toLowerCase().replace(/[а-яёңөү]/g, c => t[c] ?? '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); return w.replace(/^barber-(?=.)/, '').slice(0, 30) || 'barber'; };
   const urlOf = s => BASE + '?b=' + slug(s);
-  const byLink = b => { const s = [ready(S) && S, ...team().map(t => ({ ...t, acc: { name: t.name }, job: 1, shop: { ...S.shop, name: `${t.name}, ${S.shop.name}` } })), SAMPLE].filter(Boolean).find(s => slug(s) === b); if (s) return open(s); show('find', false); err('Запись по этой ссылке скоро заработает'); };
+  const byLink = b => { const o = S.back || S, ex = sample(), all_ = x => [x, ...(x.job ? [] : x.team || []).filter(t => t.state === 'ok').map(t => ({ ...t, acc: { name: t.name }, job: 1, shop: { ...x.shop, name: `${t.name}, ${x.shop.name}` } }))]; const s = [...(ready(S) ? all_(S) : []), ...(S.back ? all_(o) : []), ...all_(ex), SAMPLE].find(s => slug(s) === b); if (s) return open(s); show('find', false); err('Запись по этой ссылке скоро заработает'); };
   on('find', () => {
     const q = $('qName').value.trim().toLowerCase(); if (q.length < 2) { err('Напишите имя барбера или название'); return $('qName').focus(); }
     const s = [ready(S) && S, SAMPLE].filter(Boolean).find(s => (s.shop.name + ' ' + s.acc.name).toLowerCase().includes(q));
