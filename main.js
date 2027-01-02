@@ -180,6 +180,7 @@
   const plural = (n, a, b, c) => { const x = n % 10, y = n % 100; return n + ' ' + (x === 1 && y !== 11 ? a : x > 1 && x < 5 && (y < 12 || y > 14) ? b : c); };
   const som = n => String(n).replace(/\B(?=(\d{3})+$)/g, ' ') + ' сом';
   const ava = (n, img) => `<span class="av" aria-hidden="true">${img ? `<img src="${esc(img)}" alt="">` : esc((n || '?').trim()[0].toUpperCase())}</span>`;
+  const selfs = () => real().filter(b => b.by === 'site' && !b.status && !past(b)); // записались сами и ещё не пришли
   const real = () => S.books.filter(b => !b.block), past = b => { const n = now(); return b.date < n.date || b.date === n.date && b.end <= n.min; };
   const done = b => b.status === 'done' || !b.status && past(b); // прошло и не отмечено «не пришёл»: значит, подстригли
   const inChair = b => { const n = now(); return !b.status && b.date === n.date && b.start <= n.min && b.end > n.min; };
@@ -235,7 +236,7 @@
       const t = now().date, y = Core.addDays(t, -1), r = real(), on = d => r.filter(b => b.date === d).length, dn = d => r.filter(b => b.date === d && done(b)).length;
       const next = r.filter(b => !b.status && !past(b)).sort(byTime).slice(0, 3), prev = r.filter(done).sort(byTime).reverse();
       const mon = Core.addDays(t, -Core.weekday(t)), wk = WD.map((_, i) => prev.filter(b => b.date === Core.addDays(mon, i))), mx = Math.max(1, ...wk.map(pay)), td = Core.weekday(t), got = pay(wk.flat()), cnt = wk.flat().length;
-      const fresh_ = r.filter(b => b.by === 'site' && !b.seen).length, rate = S.rates.length ? (S.rates.reduce((a, n) => a + n, 0) / S.rates.length).toFixed(1) : '';
+      const fresh_ = selfs().filter(b => !b.seen).length, rate = S.rates.length ? (S.rates.reduce((a, n) => a + n, 0) / S.rates.length).toFixed(1) : '';
       const need = [!S.svc.some(s => s.on && s.price) && line('scis', 'Поставьте цены', 'Стрижка, борода и другое', 'svc'), (!S.shop.name || !S.shop.addr) && line('pin', 'Название и адрес', 'Как называется ваш барбершоп и где он', 'shop'), !S.hOk && line('clock', 'Проверьте дни и часы', `Сейчас стоит ${hoursText()}`, 'hours')].filter(Boolean);
       const earn = r.filter(b => b.date === t && done(b)).reduce((a, b) => a + (+b.price || 0), 0); // только готовые, без «не пришёл»
       const stat = (i, n, t, d, sp, go) => `<button class="box stat" data-sheet="${go}">${ic(i)}<b>${n}</b>${diff(d)}<small>${t}</small>${spark(sp)}</button>`;
@@ -408,7 +409,7 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     return !t || m < 0 ? '' : m < 1 ? 'только что' : m < 60 ? plural(m, 'минуту', 'минуты', 'минут') + ' назад' : h < 2 ? 'час назад' : h < 24 ? plural(h, 'час', 'часа', 'часов') + ' назад' : d < 2 ? 'вчера' : plural(d, 'день', 'дня', 'дней') + ' назад'; };
   const news = () => {
     W.list = 'news';
-    const l = real().filter(b => b.by === 'site' && !b.status && !past(b)).sort((a, b) => (b.at || 0) - (a.at || 0) || byTime(a, b));
+    const l = selfs().sort((a, b) => (b.at || 0) - (a.at || 0) || byTime(a, b));
     const when = d => { const n = now().date; return d === n || d === Core.addDays(n, 1) ? day(d) : `${WD[Core.weekday(d)]}, ${+d.slice(8)} ${MON[+d.slice(5, 7) - 1].slice(0, 3)}`; };
     sheet('news', `<div class="nw">${l.map(b => `<button class="tn${b.seen ? ' old' : ''}" data-b="${b.id}"><span class="l"><b>${Core.toTime(b.start)}</b>${when(b.date)}</span><span class="r"><b>${esc(b.name)}</b>${esc(b.items.join(' + '))}<small>${ago(b.at)}</small></span>${b.seen ? '' : '<u>Новая</u>'}</button>`).join('') || `<div class="rcp tkt"><div class="pap"><span class="lg2">${ic('bell')}</span><h3>Новых записей пока нет</h3><p>Когда клиент запишется сам, на&nbsp;колокольчике появится цифра</p></div><div class="zz"></div></div>`}</div>`);
     real().forEach(b => b.seen = true); save(); work(W.tab, false); view = 'any';
