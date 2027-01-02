@@ -36,8 +36,8 @@
   const DEEP = ['b1', 'b2', 'b3', 'b4'];
   const draw = {
     shop() { $('sName').value = S.shop.name; $('sAddr').value = S.shop.addr; $('sMark').value = S.shop.mark; },
-    svc() {
-      $('svs').innerHTML = S.svc.map((s, i) => `<div class="sv" data-i="${i}"><button type="button" class="ck" aria-pressed="${s.on}" aria-label="Выбрать: ${esc(s.name || 'своя услуга')}"></button><div>${s.own ? `<input class="nm" data-k="name" maxlength="40" placeholder="Название услуги" aria-label="Название услуги" value="${esc(s.name)}">` : `<b>${esc(s.name)}</b>`}<select data-k="dur" aria-label="Сколько минут">${[15, 20, 30, 45, 60, 90, 120].map(n => `<option value="${n}" ${n === +s.dur ? 'selected' : ''}>${n} минут</option>`).join('')}</select></div><input class="pc" data-k="price" inputmode="numeric" maxlength="6" placeholder="сом" aria-label="Цена в сомах" value="${esc(s.price)}"></div>`).join('');
+    svc() { // прайс-лист: нажал на услугу, открылись цена и время
+      $('svs').innerHTML = `<div class="rcp tkt"><div class="pap"><span class="lg2">${ic('scis')}</span><h3>${esc(S.shop.name || 'Прайс-лист')}</h3><hr>${S.svc.map(s => `<button type="button" class="sr ${s.on ? '' : 'off'}" data-id="${esc(s.id)}" aria-label="Изменить: ${esc(s.name)}"><span><b>${esc(s.name)}</b><small>${s.on ? mins(s.dur) : 'клиенты не видят'}</small></span>${s.price ? `<strong>${som(s.price).replace(' сом', '&nbsp;сом')}</strong>` : '<em>цена?</em>'}<i>${ic('pen')}</i></button>`).join('')}</div><div class="zz"></div></div>`;
     },
     hours() {
       $('dw').innerHTML = WD.map((d, i) => `<button type="button" data-d="${i}" aria-pressed="${!!S.week[i]}">${d}</button>`).join('');
@@ -115,18 +115,6 @@
     if (!check(['sName', v => v.trim().length > 1, 'Напишите название барбершопа'], ['sAddr', v => v.trim().length > 3, 'Напишите адрес, чтобы клиент вас нашёл'])) return;
     S.shop = { name: $('sName').value.trim(), addr: $('sAddr').value.trim(), mark: $('sMark').value.trim() }; save(); saved();
   });
-  $('svs').onclick = e => { const b = e.target.closest('.ck'); if (!b) return; const s = S.svc[b.closest('.sv').dataset.i]; s.on = !s.on; b.setAttribute('aria-pressed', s.on); save(); };
-  $('svs').oninput = e => {
-    const r = e.target.closest('.sv'), k = e.target.dataset.k, s = S.svc[r.dataset.i]; if (k === 'price') e.target.value = e.target.value.replace(/\D/g, '');
-    s[k] = k === 'name' ? e.target.value : +e.target.value || ''; if (k === 'price' && s.price && !s.on) { s.on = true; r.querySelector('.ck').setAttribute('aria-pressed', true); } save();
-  };
-  $('addS').onclick = () => { if (S.svc.length >= 20) return err('Пока можно добавить до 20 услуг'); S.svc.push({ id: uid(), name: '', dur: 30, on: true, price: '', own: true }); draw.svc(); $('svs').lastElementChild.querySelector('.nm').focus(); };
-  on('svc', () => {
-    const l = S.svc.filter(s => s.on), bad = l.find(s => !s.name.trim()) || l.find(s => !s.price);
-    if (!l.length) return err('Отметьте хотя бы одну услугу');
-    if (bad) { err(bad.name.trim() ? `Поставьте цену: ${bad.name}` : 'Напишите название своей услуги'); return $('svs').children[S.svc.indexOf(bad)].querySelector(bad.name.trim() ? '.pc' : '.nm').focus(); }
-    S.svc = S.svc.filter(s => s.name.trim()); save(); saved();
-  });
   $('dw').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.week[b.dataset.d] = S.week[b.dataset.d] ? 0 : 1; b.setAttribute('aria-pressed', !!S.week[b.dataset.d]); save(); };
   on('hours', () => {
     const f = $('hF').value, t = $('hT2').value, a = $('hB').value, b = $('hE').value;
@@ -167,7 +155,7 @@
   });
   $('splash').onclick = () => { $('splash').remove(); document.body.classList.add('go-now'); }; // нажатие пропускает заставку
   /* ---------- рабочее место барбера ---------- */
-  const P = { back: '<path d="M14.500 5L8 12l6.500 7"/>', beard: '<path d="M5 5v7c0 5 3 8.500 7 8.500s7-3.500 7-8.500V5"/><path d="M5 11c2-1.500 4-2 7-2s5 .5 7 2"/><path d="M9.500 13.800c1.600-1 3.400-1 5 0"/>', kid: '<circle cx="12" cy="12.500" r="7.500"/><path d="M12 5c0-1.500 1-2.300 2.300-2M9.300 12h.01M14.700 12h.01M9.500 15.500c1.500 1.300 3.500 1.300 5 0"/>', home: '<path d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500V14h-5v6.500H5a1 1 0 0 1-1-1z"/>', ppl: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 19.500c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.500 3.500 5"/>', cal: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>', calp: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/>', set: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>', ok: '<circle cx="12" cy="12" r="8.500"/><path d="M8.300 12.300l2.600 2.600 4.800-5.300"/>', chk: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>', moon: '<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>', phone: '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/>', brush: '<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.600-2.200-.5-1.500.4-2.800 2-2.800h2c1.800 0 2.900-1.200 2.900-3.200 0-5-3.800-8.800-8.500-8.800z"/><path d="M8 11h.01M11 7.800h.01M15.200 8.500h.01" stroke-width="2.600"/>', star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>', go: '<path d="M9.500 5l6.500 7-6.500 7"/>', dots: '<circle cx="5" cy="12" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="19" cy="12" r="1.700"/>', bars: '<path d="M5 20v-7h3.500v7zM10.300 20V5h3.500v15zM15.500 20V9.500H19V20z"/>', tel: '<path d="M6 3.500h3l1.500 4.500-2 1.500a12 12 0 0 0 6 6l1.500-2 4.500 1.500v3a2 2 0 0 1-2.200 2A16.500 16.500 0 0 1 4 5.700 2 2 0 0 1 6 3.500z"/>', lock: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', scis: '<circle cx="6.500" cy="17.500" r="2.700"/><circle cx="17.500" cy="17.500" r="2.700"/><path d="M8.200 15.300L17 4M15.800 15.300L7 4"/>', clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.500l3.500 2"/>', pin: '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM17.500 17.500H20V20h-2.500z"/>', card: '<rect x="3" y="5.500" width="18" height="13" rx="3"/><path d="M3 10h18"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M14 4H5v16h9M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>' };
+  const P = { back: '<path d="M14.500 5L8 12l6.500 7"/>', beard: '<path d="M5 5v7c0 5 3 8.500 7 8.500s7-3.500 7-8.500V5"/><path d="M5 11c2-1.500 4-2 7-2s5 .5 7 2"/><path d="M9.500 13.800c1.600-1 3.400-1 5 0"/>', kid: '<circle cx="12" cy="12.500" r="7.500"/><path d="M12 5c0-1.500 1-2.300 2.300-2M9.300 12h.01M14.700 12h.01M9.500 15.500c1.500 1.300 3.500 1.300 5 0"/>', home: '<path d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500V14h-5v6.500H5a1 1 0 0 1-1-1z"/>', ppl: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 19.500c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.500 3.500 5"/>', cal: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>', calp: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/>', set: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>', ok: '<circle cx="12" cy="12" r="8.500"/><path d="M8.300 12.300l2.600 2.600 4.800-5.300"/>', chk: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>', moon: '<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>', phone: '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/>', brush: '<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.600-2.200-.5-1.500.4-2.800 2-2.800h2c1.800 0 2.900-1.200 2.900-3.200 0-5-3.800-8.800-8.500-8.800z"/><path d="M8 11h.01M11 7.800h.01M15.200 8.500h.01" stroke-width="2.600"/>', star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>', go: '<path d="M9.500 5l6.500 7-6.500 7"/>', dots: '<circle cx="5" cy="12" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="19" cy="12" r="1.700"/>', bars: '<path d="M5 20v-7h3.500v7zM10.300 20V5h3.500v15zM15.500 20V9.500H19V20z"/>', tel: '<path d="M6 3.500h3l1.500 4.500-2 1.500a12 12 0 0 0 6 6l1.500-2 4.500 1.500v3a2 2 0 0 1-2.200 2A16.500 16.500 0 0 1 4 5.700 2 2 0 0 1 6 3.500z"/>', pen: '<path d="M4.500 19.500l1-4.200L16 4.800a1.800 1.800 0 0 1 2.500 0l.7.700a1.800 1.800 0 0 1 0 2.500L8.700 18.500z"/><path d="M14 7l3 3"/>', lock: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', scis: '<circle cx="6.500" cy="17.500" r="2.700"/><circle cx="17.500" cy="17.500" r="2.700"/><path d="M8.200 15.300L17 4M15.800 15.300L7 4"/>', clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.500l3.500 2"/>', pin: '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM17.500 17.500H20V20h-2.500z"/>', card: '<rect x="3" y="5.500" width="18" height="13" rx="3"/><path d="M3 10h18"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M14 4H5v16h9M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>' };
   const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
   const TABS = [['home', 'Главная', 'home'], ['cal', 'Расписание', 'sched'], ['set', 'Настройки', 'settings']];
   // вывеска в зале: название барбершопа этого барбера, а не приложения
@@ -180,6 +168,7 @@
   const plural = (n, a, b, c) => { const x = n % 10, y = n % 100; return n + ' ' + (x === 1 && y !== 11 ? a : x > 1 && x < 5 && (y < 12 || y > 14) ? b : c); };
   const som = n => String(n).replace(/\B(?=(\d{3})+$)/g, ' ') + ' сом';
   const ava = (n, img) => `<span class="av" aria-hidden="true">${img ? `<img src="${esc(img)}" alt="">` : esc((n || '?').trim()[0].toUpperCase())}</span>`;
+  const mins = n => +n === 60 ? '1 час' : +n === 90 ? '1,5 часа' : +n === 120 ? '2 часа' : `${+n} минут`;
   const said = l => l.map((t, i) => i ? t[0].toLowerCase() + t.slice(1) : t).join(', ').replace(/, ([^,]*)$/, ' и $1'); // «Стрижка и борода»
   const selfs = () => real().filter(b => b.by === 'site' && !b.status && !past(b)); // записались сами и ещё не пришли
   const real = () => S.books.filter(b => !b.block), past = b => { const n = now(); return b.date < n.date || b.date === n.date && b.end <= n.min; };
@@ -336,13 +325,46 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
   }
   function settle(c) { // барабан остановился: запоминаем, что под полоской
     const v = c.children[at(c)]?.dataset.v; if (!v || !$('dlg').open) return; err('');
-    if (c === $('aT')) A.start = +v; else if (v !== A.date) { A.date = v; hours_(); }
+    if (c === $('oP')) O.price = +v; else if (c === $('oM')) O.dur = +v;
+    else if (c === $('aT')) A.start = +v; else if (v !== A.date) { A.date = v; hours_(); }
   }
-  for (const c of [$('aD'), $('aT')]) {
+  for (const c of [$('aD'), $('aT'), $('oP'), $('oM')]) {
     let t; c.onscroll = () => { shade(c); clearTimeout(t); t = setTimeout(() => settle(c), 110); };
-    c.onclick = e => { const o = e.target.closest('[data-v]'); if (o) spin(c, o.dataset.v, true); };
+    c.onclick = e => { const o = e.target.closest('[data-v]'); if (o && c === $('oP') && o.dataset.k === '0') typing(true); else if (o) spin(c, o.dataset.v, true); };
     c.onkeydown = e => { const k = { ArrowDown: 1, ArrowUp: -1, PageDown: 4, PageUp: -4 }[e.key]; if (!k) return; e.preventDefault(); const o = c.children[Math.max(0, Math.min(c.children.length - 1, at(c) + k))]; if (o?.dataset.v) { spin(c, o.dataset.v); settle(c); } };
   }
+  /* услуга: цена и время барабаном, цену можно и набрать */
+  const O = { id: '', price: 500, dur: 30, on: true };
+  const prices = () => { const l = Array.from({ length: 60 }, (_, i) => (i + 1) * 50); if (!l.includes(O.price)) l.push(O.price); l.sort((a, b) => a - b); $('oP').innerHTML = l.map(n => `<div role="option" id="p${n}" data-v="${n}">${som(n)}</div>`).join(''); };
+  const typing = on => { const f = $('oI'); if (on === !f.hidden) return; f.hidden = !on; $('oP').classList.toggle('ty', on); if (on) { f.value = O.price; f.focus(); f.select(); } else { const v = +f.value; if (v > 0) { O.price = v; prices(); } spin($('oP'), O.price); } };
+  const openOne = s => {
+    if (!s && S.svc.length >= 20) return err('Пока можно добавить до 20 услуг');
+    Object.assign(O, s ? { id: s.id, price: +s.price || 500, dur: +s.dur, on: s.on || !s.price } : { id: '', price: 500, dur: 30, on: true });
+    $('oI').hidden = true; $('oP').classList.remove('ty'); $('oN').value = s ? s.name : ''; $('oW').hidden = !!s && !s.own; $('oD').hidden = !s; $('oV').setAttribute('aria-checked', O.on); prices();
+    $('oM').innerHTML = [...new Set([15, 20, 30, 45, 60, 90, 120, O.dur])].sort((a, b) => a - b).map(n => `<div role="option" id="m${n}" data-v="${n}">${mins(n)}</div>`).join('');
+    sheet('one', null, s ? s.name : 'Новая услуга'); spin($('oP'), O.price); spin($('oM'), O.dur); if (!s) $('oN').focus();
+  };
+  $('svs').onclick = e => { const b = e.target.closest('[data-id]'); if (b) openOne(S.svc.find(s => s.id === b.dataset.id)); };
+  $('addS').onclick = () => openOne();
+  $('oV').onclick = e => { O.on = !O.on; e.currentTarget.setAttribute('aria-checked', O.on); err(''); };
+  $('oL').onclick = () => typing(true);
+  $('oI').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); err(''); };
+  $('oI').onblur = () => typing(false);
+  $('oI').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); typing(false); } };
+  const alone = () => { const me = S.svc.find(s => s.id === O.id); return me && me.on && me.price && !S.svc.some(s => s !== me && s.on && s.price); }; // последняя услуга, к которой можно записаться
+  const toList = () => { save(); work(W.tab, false); sheet('svc'); };
+  on('one', () => {
+    typing(false); settle($('oP')); settle($('oM'));
+    const s = S.svc.find(x => x.id === O.id), name = s && !s.own ? s.name : $('oN').value.trim();
+    if (!name) { err('Напишите название услуги'); return $('oN').focus(); }
+    if (S.svc.some(x => x !== s && x.name.trim().toLowerCase() === name.toLowerCase())) { err('Такая услуга уже есть'); return; }
+    if (!O.on && alone()) return err('Это последняя услуга. Без неё к вам не смогут записаться');
+    const v = { name, price: O.price, dur: O.dur, on: O.on }; s ? Object.assign(s, v) : S.svc.push({ id: uid(), own: true, ...v }); toList();
+  });
+  $('oD').onclick = () => {
+    const s = S.svc.find(x => x.id === O.id); if (alone()) return err('Это последняя услуга. Без неё к вам не смогут записаться');
+    asking(f => `<div class="rcp tkt"><div class="pap"><span class="lg2">${ic('scis')}</span><h3>${esc(s.name)}</h3><p>${mins(s.dur)}${s.price ? ', ' + som(s.price) : ''}</p>${f}</div><div class="zz"></div></div>`, 'Удалить эту услугу?', 'Да, удалить услугу', () => { S.svc = S.svc.filter(x => x !== s); toList(); });
+  };
   draw.add = () => {
     $('aS').innerHTML = S.svc.filter(s => s.on && s.price).map(s => `<button type="button" class="pick" data-id="${esc(s.id)}"><span class="ck" aria-pressed="${A.ids.includes(s.id)}"></span><span><b>${esc(s.name)}</b><small>${+s.dur} минут</small></span><em>${som(s.price)}</em></button>`).join('');
     const free = d => aSlots(d).length, ds = Array.from({ length: Core.DAYS_AHEAD }, (_, i) => Core.addDays(now().date, i)); if (!A.date || !free(A.date)) A.date = ds.find(free) || ds[0];
@@ -374,11 +396,12 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
   // талон записи: кто, когда и за что. Он же в окне по трём точкам и в вопросе об отмене
   const talon = (b, name, more = '', foot = '') => { const d = day(b.date), w = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'][Core.weekday(b.date)];
     return `<div class="rcp tkt"><div class="pap"><span class="lg2">${ic('scis')}</span><h3>${esc(name)}</h3><p>${d}, ${w}</p><p class="tm2">${Core.toTime(b.start)}<i></i>${Core.toTime(b.end)}</p><hr><dl><dt>${esc(said(b.items))}</dt><dd>${som(+b.price || 0)}</dd>${more}</dl>${foot}</div><div class="zz"></div></div>`; };
-  function ask(b, name, yes) { // вопрос посередине экрана, прямо на талоне: «Да» или «Нет»
-    const a = $('ask'); a.innerHTML = talon(b, name, '', '<hr><h2 id="askT">Вы точно хотите отменить?</h2><div class="yn"><button type="button" id="askY" aria-label="Да, отменить запись">Да</button><button type="button" id="askN">Нет</button></div>');
+  function asking(body, q, label, yes) { // вопрос посередине экрана, прямо на талоне: «Да» или «Нет»
+    const a = $('ask'); a.innerHTML = body(`<hr><h2 id="askT">${q}</h2><div class="yn"><button type="button" id="askY" aria-label="${label}">Да</button><button type="button" id="askN">Нет</button></div>`);
     $('askY').onclick = () => { a.close(); yes(); }; $('askN').onclick = () => a.close();
     a.onclick = e => { if (e.target === a) a.close(); }; a.showModal(); $('askN').focus({ focusVisible: false });
   }
+  const ask = (b, name, yes) => asking(f => talon(b, name, '', f), 'Вы точно хотите отменить?', 'Да, отменить запись', yes);
   const actions = b => {
     const wait = !done(b) && !inChair(b), no = b.status === 'noshow', id = `data-id="${b.id}"`, L = [];
     if (inChair(b)) L.push(`<button class="go" data-st="done" ${id}>Готово</button>`);
@@ -425,7 +448,8 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     if (id === 'news') return news();
     sheet(id);
   };
-  $('dX').onclick = close; $('dlg').addEventListener('close', () => { W.list = ''; if (!$('work').hidden) view = 'work'; });
+  $('dX').onclick = () => view === 'one' ? sheet('svc') : close(); // из услуги возвращаемся к прайс-листу
+  $('dlg').addEventListener('close', () => { W.list = ''; if (!$('work').hidden) view = 'work'; });
   $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) close(); });
   document.addEventListener('click', e => {
     const q = a => e.target.closest(`#work [${a}],#dlg [${a}]`); let b;
