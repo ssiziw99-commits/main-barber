@@ -36,6 +36,7 @@
       $('svs').innerHTML = `<div class="rcp tkt"><div class="pap"><span class="lg2">${ic('scis')}</span><h3>${esc(S.shop.name || 'Прайс-лист')}</h3><hr>${S.svc.map(s => `<button type="button" class="sr ${s.on ? '' : 'off'}" data-id="${esc(s.id)}" aria-label="Изменить: ${esc(s.name)}"><span><b>${esc(s.name)}</b><small>${s.on ? mins(s.dur) : 'клиенты не видят'}</small></span>${s.price ? `<strong>${som(s.price).replace(' сом', '&nbsp;сом')}</strong>` : '<em>цена?</em>'}<i>${ic('pen')}</i></button>`).join('')}</div><div class="zz"></div></div>`;
     },
     hours() {
+      HW = [...S.week];
       $('dw').innerHTML = WD.map((d, i) => `<button type="button" data-d="${i}" aria-pressed="${!!S.week[i]}">${d}</button>`).join('');
       $('hF').value = S.from; $('hT2').value = S.to; $('hB').value = S.bF; $('hE').value = S.bT;
     }
@@ -104,13 +105,18 @@
     if (!check(['sName', v => v.trim().length > 1, 'Напишите название барбершопа'], ['sAddr', v => v.trim().length > 3, 'Напишите адрес, чтобы клиент вас нашёл'])) return;
     S.shop = { name: $('sName').value.trim(), addr: $('sAddr').value.trim(), mark: $('sMark').value.trim(), ...(C.geo ? { geo: C.geo } : {}) }; save(); saved();
   });
-  $('dw').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.week[b.dataset.d] = S.week[b.dataset.d] ? 0 : 1; b.setAttribute('aria-pressed', !!S.week[b.dataset.d]); save(); };
+  let HW = [];
+  $('dw').onclick = e => { const b = e.target.closest('button'); if (!b) return; HW[b.dataset.d] = HW[b.dataset.d] ? 0 : 1; b.setAttribute('aria-pressed', !!HW[b.dataset.d]); err(''); };
+  const calls = L => `<div class="crd">${L.sort(byTime).map(b => `<a class="mrow" ${b.tel ? `href="tel:${esc(b.tel.replace(/[^\d+]/g, ''))}"` : ''}><i class="av">${esc(b.name.trim()[0].toUpperCase())}</i><span><b>${esc(b.name)}</b><small>${day(b.date)}, ${Core.toTime(b.start)}</small></span>${b.tel ? `<i class="pn2">${ic('tel')}</i>` : ''}</a>`).join('')}</div>`; // кому позвонить
   on('hours', () => {
     const f = $('hF').value, t = $('hT2').value, a = $('hB').value, b = $('hE').value;
-    if (!S.week.some(Boolean)) return err('Отметьте хотя бы один рабочий день');
+    if (!HW.some(Boolean)) return err('Отметьте хотя бы один рабочий день');
     if (!f || !t || t <= f) return err('Конец дня должен быть позже начала');
     if (!a !== !b || a && b <= a) return err('Проверьте время обеда');
-    Object.assign(S, { from: f, to: t, bF: a, bT: b, hOk: true }); save(); saved();
+    const hit = (w, f, t, a, b, x) => { const m = Core.toMin; return !w[Core.weekday(x.date)] || x.start < m(f) || x.end > m(t) || !!a && x.start < m(b) && x.end > m(a); }, n = now();
+    const L = own().filter(x => x.status !== 'noshow' && !done(x) && !inChair(x) && (x.date > n.date || x.date === n.date && x.start > n.min) && hit(HW, f, t, a, b, x) && !hit(S.week, S.from, S.to, S.bF, S.bT, x)); // записаны на время, которое стало нерабочим
+    Object.assign(S, { week: HW, from: f, to: t, bF: a, bT: b, hOk: true }); save(); saved();
+    if (L.length) sheet('move', `<div class="stf"><p class="p">Часы сохранены. Но ${L.length > 1 ? 'эти люди уже записаны' : 'этот человек уже записан'} на время, когда вы теперь не работаете. Позвоните и договоритесь</p>${calls(L)}</div>`);
   });
 
   /* ---------- страница клиента: открывается по QR-коду или ссылке барбера, всё на одном листе ---------- */
@@ -142,7 +148,7 @@
       $('cl').innerHTML = `<div class="clh">${bk}<div class="clw">${ava(clName(), shop.photo)}<div><h1 tabindex="-1" id="clT">${esc(clName())}</h1><p>${rate ? `${ic('star')}${rate} · ` : ''}${esc(shop.shop.name)}</p><button type="button" id="way">${ic('pin')}<span>${esc(place())}</span></button></div></div></div>
 <form class="clf" id="clF" novalidate><section id="c1"><h2><i>1</i>Что делаем?</h2><div id="pk"></div></section><section id="c2"><h2><i>2</i>Когда?</h2><div class="cdays" id="days"></div><p class="cday" id="cDay"></p><div class="ctimes" id="times"></div></section>
 <section id="c3"><h2><i>3</i>Кого записать?</h2><label class="rl" for="cName">Ваше имя</label><div class="rf">${ic('ppl1')}<input id="cName" type="text" autocomplete="name" maxlength="40" placeholder="Например, Тимур"></div><label class="rl" for="cTel">Телефон</label><div class="rf">${ic('tel')}<input id="cTel" type="tel" autocomplete="tel" maxlength="24" placeholder="0700 00 00 00"></div></section>
-<p class="demo2">Просмотр: данные остаются на этом устройстве</p><div class="clp"><p class="err" role="alert"></p><div><span id="cSum"></span><button class="clg">Записаться</button></div></div></form>`;
+<p class="demo3">Просмотр: данные остаются на этом устройстве</p><div class="clp"><p class="err" role="alert"></p><div><span id="cSum"></span><button class="clg">Записаться</button></div></div></form>`;
       $('cName').value = ME.name || ''; $('cTel').value = ME.tel || ''; $('way').onclick = way;
       $('pk').innerHTML = shop.svc.filter(s => s.on && s.price).map(s => `<button type="button" class="ctk" data-id="${esc(s.id)}"><span class="l"><b>${som(s.price).replace(' сом', '')}</b>сом</span><span class="r"><b>${esc(s.name)}</b><small>${mins(s.dur)}</small></span><i>${ic('chk')}</i></button>`).join('');
       $('pk').onclick = e => { const b = e.target.closest('.ctk'); if (!b) return; const id = b.dataset.id, one = $('pk').children.length === 1; B.ids = one ? [id] : B.ids.includes(id) ? B.ids.filter(x => x !== id) : [...B.ids, id]; err(''); pick1(); };
@@ -367,7 +373,7 @@ ${mt ? onlySee() : `<div class="bt2"><button class="ln" data-sheet="block">${ic(
   const close = () => { $('dlg').close(); view = $('cl').hidden ? 'work' : 'cl'; };
   function sheet(id, html, title) {
     document.querySelectorAll('#dlg .sh').forEach(e => e.hidden = true);
-    const k = html == null ? id : 'any'; if (html != null) $('any').innerHTML = html;
+    const k = html == null ? id : 'any'; $('any').innerHTML = html ?? ''; // старое окно стираем: его вид не должен влиять на новое
     $(k).hidden = false; view = k; $('dT').textContent = title || HEAD[id]; err(''); draw[id] && draw[id](); $('dlg').querySelectorAll('[aria-invalid]').forEach(i => i.removeAttribute('aria-invalid'));
     if (!$('dlg').open) $('dlg').showModal(); if (id === 'add') { spin($('aD'), A.date); spin($('aT'), A.start); } $('dlg').scrollTop = 0; $('dT').focus({ preventScroll: true });
   }
@@ -418,6 +424,8 @@ ${mt ? onlySee() : `<div class="bt2"><button class="ln" data-sheet="block">${ic(
   }
   draw.ready = () => {
     const [n, d] = cells(qrOf(S));
+    const need1 = !S.svc.some(x => x.on && x.price) ? ['svc', 'Поставить цены'] : !S.shop.addr ? ['shop', 'Указать адрес'] : null; $('ready').querySelector(':scope>.hint').hidden = !!need1;
+    if (need1) { $('qrs').innerHTML = `<div class="emp2"><i>${ic('qr')}</i><b>Код почти готов</b><p>Поставьте цены и укажите адрес. Без них клиент не сможет записаться</p></div><button type="button" class="go" data-sheet="${need1[0]}">${need1[1]}</button>`; return; }
     $('qrs').innerHTML = `<div class="rcp tkt"><div class="pap"><span class="lg2">${ic('scis')}</span><h3>${esc(sign_())}</h3><p>Наведите камеру и запишитесь</p><hr><div class="qr2"><svg viewBox="0 0 ${n} ${n}" role="img" aria-label="QR-код: ${esc(sign_())}" shape-rendering="crispEdges"><path d="${d}"/></svg></div></div><div class="zz"></div></div>${linkRow()}<div class="acts2"><button type="button" class="ln" data-q="save">${ic('down')}<span>Сохранить</span></button><button type="button" class="go" data-q="share">${ic('up')}Поделиться</button></div>`;
     pic = null; poster().then(b => pic = b, () => { });
   };
@@ -476,7 +484,7 @@ ${mt ? onlySee() : `<div class="bt2"><button class="ln" data-sheet="block">${ic(
   const join = () => { const v = S.invite, L = own().filter(b => !b.status && !past(b) && !inChair(b)), had = !!S.shop.name;
     if (had) { S.slug = slug(S); S.paused = { shop: S.shop, plan: S.plan, left: left() }; }
     S.shop = { ...v.shop }; S.job = { boss: v.boss, pct: v.pct, next: 0 }; S.log = [...(S.log || []), { t: nowT(), p: v.pct }]; S.invite = null; boss(t => { t.state = 'ok'; t.pct = v.pct; t.log = S.log; }); save(); work('home');
-    if (had && L.length) sheet('move', `<div class="stf"><p class="p">Адрес теперь другой: ${esc([S.shop.name, S.shop.addr].filter(Boolean).join(', '))}. Эти люди уже записаны к вам</p><div class="crd">${L.sort(byTime).map(b => `<a class="mrow" ${b.tel ? `href="tel:${esc(b.tel.replace(/[^\d+]/g, ''))}"` : ''}><i class="av">${esc(b.name.trim()[0].toUpperCase())}</i><span><b>${esc(b.name)}</b><small>${day(b.date)}, ${Core.toTime(b.start)}</small></span>${b.tel ? `<i class="pn2">${ic('tel')}</i>` : ''}</a>`).join('')}</div></div>`); else toast(`Теперь вы работаете в ${S.shop.name}`); };
+    if (had && L.length) sheet('move', `<div class="stf"><p class="p">Адрес теперь другой: ${esc([S.shop.name, S.shop.addr].filter(Boolean).join(', '))}. Эти люди уже записаны к вам</p>${calls(L)}</div>`); else toast(`Теперь вы работаете в ${S.shop.name}`); };
   const leave = () => { S.log = [...(S.log || []), { t: nowT(), p: 0 }]; const p = S.paused; S.shop = p ? p.shop : { name: '', addr: '', mark: '' }; if (p) { S.plan = p.plan; S.since = Core.addDays(now().date, p.left - FREE); } S.job = S.paused = null; boss(t => { t.state = 'gone'; t.end = nowT(); }); save(); if ($('dlg').open) close(); work('home'); toast(p ? `${p.shop.name} снова открыт` : 'Вы ушли'); };
   const share_ = p => { const x = one_(); return `Со стрижки за ${som(x.price)} вам ${som(x.price - Math.round(x.price * p / 100)).replace(' сом', '')}`; };
   const inviteAsk = () => { const v = S.invite; choose(`${v.boss} приглашает вас`, `<p>работать в ${esc(v.shop.name)}</p><hr><p>С каждой стрижки ему</p><p class="pc3">${v.pct}%</p><p>${share_(v.pct)}</p><hr>`, 'Отклонить', 'Согласиться', () => {
