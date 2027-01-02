@@ -49,7 +49,8 @@ save='Сохранить'
 sh=lambda i,b:f'<form class="sh" id="{i}" novalidate hidden>{b}</form>'
 chair=I('<path d="M6 4h4l1 9h6a1.500 1.500 0 0 1 0 3H8.500zM12 16v4M8 20h8M12 9h5"/>')
 work=f'''<main class="work" id="work" hidden><div id="wv" tabindex="-1" style="outline:0"></div>
-<nav class="tabbar" id="tb" aria-label="Разделы"><div class="lg" id="lg"></div></nav><p class="app">{mark.replace("<svg ","<svg class='ml' ",1)}<span>Приложение <b>main barber</b><br>from MIFCODE</span></p></main>
+<nav class="tabbar" id="tb" aria-label="Разделы"><div class="lg" id="lg"></div></nav><p class="app">{mark.replace("<svg ","<svg class='ml' ",1)}<strong>main <span>barber</span></strong><small>from <b>MIFCODE</b></small></p></main>
+<dialog id="ask" role="alertdialog" aria-labelledby="askT" aria-describedby="askP"><i aria-hidden="true">{I('<path d="M12 7v6.500M12 17v.01"/>')}</i><h2 id="askT"></h2><p id="askP"></p><div><button type="button" id="askN">Нет</button><button type="button" id="askY">Да, отменить</button></div></dialog>
 <dialog id="dlg" aria-labelledby="dT"><div class="dh"><h2 id="dT" tabindex="-1"></h2><button type="button" id="dX" aria-label="Закрыть">{I('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div><div class="sh" id="any" hidden></div>
 {sh('shop',fld(shopI,'sName','text','Название вашего барбершопа','maxlength="40"')+fld(pin,'sAddr','text','Адрес','maxlength="90" autocomplete="street-address"')+fld(flag,'sMark','text','Ориентир (необязательно)','maxlength="90"')+f'{err}<button class="go">{save}</button>')}
 {sh('svc',f'<div id="svs"></div><button type="button" class="link" id="addS">+ Добавить свою</button>{err}<button class="go">{save}</button>')}

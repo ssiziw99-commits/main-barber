@@ -156,8 +156,8 @@
     shop.books.push(B.last); save(); show('b4');
   });
   $('cancel').onclick = e => {
-    const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Точно отменить?'; return; }
-    shop.books.splice(shop.books.indexOf(B.last), 1); save(); b.hidden = true; $('hT').textContent = 'Запись отменена'; $('hS').textContent = 'Это время снова свободно';
+    const b = e.currentTarget, l = B.last;
+    ask('Вы точно хотите отменить запись?', `<b>${day(l.date)}, ${Core.toTime(l.start)}</b>${esc(l.items.join(' + '))}`, () => { shop.books.splice(shop.books.indexOf(l), 1); save(); b.hidden = true; $('hT').textContent = 'Запись отменена'; $('hS').textContent = 'Это время снова свободно'; });
   };
 
   document.addEventListener('input', e => { if (e.target.closest('.card,dialog')) { err(''); e.target.removeAttribute('aria-invalid'); } });
@@ -369,6 +369,10 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     const it = b.items.map(n => [n, +S.svc.find(s => s.name === n)?.price || 0]), ok = it.reduce((a, x) => a + x[1], 0) === +b.price, d = b.date; // цены по услугам показываем, только если они сходятся с итогом
     sheet('chk', `<div class="rcp"><div class="pap"><span class="lg2">${ic('scis')}</span><h3>${esc(S.shop.name || S.acc.name || '')}</h3><p>${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}, ${WD[Core.weekday(d)]}</p><hr><dl><dt>Клиент</dt><dd>${esc(b.name)}</dd>${b.tel ? `<dt>Телефон</dt><dd>${esc(b.tel)}</dd>` : ''}<dt>Время</dt><dd>${Core.toTime(b.start)}–${Core.toTime(b.end)}</dd></dl><hr><dl>${it.map(([n, p]) => `<dt class="it">${esc(n)}</dt><dd>${ok ? som(p) : ''}</dd>`).join('')}</dl><hr><div class="tot2"><span>Итого</span><b>${som(+b.price || 0)}</b></div></div><div class="zz"></div></div>
 <button class="go" data-again="${b.id}">Записать снова</button>${b.tel ? `<a class="ln" style="color:inherit;text-decoration:none" href="tel:${esc(b.tel.replace(/[^\d+]/g, ''))}">Позвонить</a>` : ''}<button class="link" data-st="noshow" data-id="${b.id}" style="display:block;margin:10px auto 0">Он не пришёл</button>`, 'Чек'); };
+  function ask(title, text, yes) { // вопрос посередине экрана: «Нет» или «Да»
+    const a = $('ask'); $('askT').textContent = title; $('askP').innerHTML = text; $('askY').onclick = () => { a.close(); yes(); }; $('askN').onclick = () => a.close();
+    a.onclick = e => { if (e.target === a) a.close(); }; a.showModal(); $('askN').focus({ focusVisible: false });
+  }
   const actions = b => { const call = b.tel ? `<a class="ln" style="color:inherit;text-decoration:none" href="tel:${esc(b.tel.replace(/[^\d+]/g, ''))}">Позвонить, ${esc(b.tel)}</a>` : '';
     sheet('act', `<p class="p">${day(b.date)}, ${Core.toTime(b.start)}–${Core.toTime(b.end)}<br>${esc(b.items.join(' + '))}, ${som(b.price)}</p>${inChair(b) ? `<button class="go" data-st="done" data-id="${b.id}">Готово</button>` : ''}${done(b) || b.status === 'noshow' ? `<button class="${b.status === 'noshow' ? 'ln' : 'go'}" data-again="${b.id}">Записать снова</button>` : ''}${call}${b.status !== 'noshow' ? !done(b) && !inChair(b) ? '' : `<button class="ln" data-st="noshow" data-id="${b.id}">Не пришёл</button>` : `<button class="ln" data-st="" data-id="${b.id}">Вернуть запись</button>`}${!done(b) ? `<button class="ln red" data-st="del" data-id="${b.id}">Отменить запись</button>` : ''}${W.list ? `<button class="link" data-sheet="${W.list}" style="display:block;margin:10px auto 0">Назад к списку</button>` : ''}`, b.name); };
   // карточки главной: кто записан сегодня, кого уже подстригли, от кого пришли деньги
@@ -416,10 +420,10 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     if (b = q('data-again')) { return openAdd('', null, S.books.find(x => x.id === b.dataset.again)); }
     if (b = q('data-st')) {
       const x = S.books.find(x => x.id === b.dataset.id), st = b.dataset.st;
-      if (st === 'del') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Точно отменить?'; return; } S.books = S.books.filter(y => y !== x); }
+      if (st === 'del') return ask('Вы точно хотите отменить запись?', `<b>${esc(x.name)}</b>${day(x.date)}, ${Core.toTime(x.start)}<br>${esc(x.items.join(' + '))}`, () => { S.books = S.books.filter(y => y.id !== x.id); save(); saved('Запись отменена'); });
       else if (!st && busy(S).some(y => y !== x && y.date === x.date && y.start < x.end && y.end > x.start)) return toast('Это время уже занято'), close();
       else x.status = st || undefined;
-      save(); return saved(st === 'del' ? 'Запись отменена' : st === 'noshow' ? 'Отметили: не пришёл' : st ? 'Отметили: готово' : 'Запись вернулась');
+      save(); return saved(st === 'noshow' ? 'Отметили: не пришёл' : st ? 'Отметили: готово' : 'Запись вернулась');
     }
     if (e.target.closest('#out')) { S.in = false; try { localStorage.removeItem(AKEY); } catch { } if (S.demo) S = fresh(); save(); show('role'); }
   });
