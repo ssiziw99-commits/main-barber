@@ -1,7 +1,6 @@
 import re,os
-os.chdir('/home/claude/v5');ns={}
-exec(open('mk.py').read().split("js='''<script>")[0],ns)
-os.chdir('/home/claude/v12');globals().update({k:ns[k] for k in('splash','mark','I','user','lock','mailI','tel','fld','css','nav','base')})
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+from base import *
 cal=I('<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M9 15l2.200 2.200L15.500 13"/>');scan=I('<path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16"/><path d="M8 8h3v3H8zM13.500 8H16v2.500M8 13.500V16h2.500M13.500 13.500H16V16h-2.500z"/>')
 shopI=I('<path d="M4 9.500L5.500 4h13L20 9.500M4 9.500a2.700 2.700 0 0 0 5.300 0 2.700 2.700 0 0 0 5.400 0 2.700 2.700 0 0 0 5.300 0M5.500 12.500V20h13v-7.500M10 20v-5h4v5"/>');pin=I('<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>');flag=I('<path d="M6 21V4h11l-2 4 2 4H6"/>');find=I('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>')
 css+='''

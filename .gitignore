@@ -1,0 +1,14 @@
+# ключи и пароли сюда не попадают
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+google-services.json
+GoogleService-Info.plist
+node_modules/
+__pycache__/
+# промежуточные страницы сборки
+src/index.html
+src/app.html
