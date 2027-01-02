@@ -132,7 +132,7 @@
 
   /* ---------- страница клиента: открывается по QR-коду или ссылке барбера, всё на одном листе ---------- */
   const MKEY = 'main-barber-me', C = { from: '', here: false, done: false, geo: null }; let ME = {}; try { ME = JSON.parse(localStorage.getItem(MKEY)) || {}; } catch { }
-  let EX; const all_ = x => [x, ...(x.job ? [] : x.team || []).filter(t => t.state === 'ok').map(t => ({ ...t, acc: { name: t.name, tel: t.tel || '' }, job: 1, shop: x.shop }))];
+  let EX; const all_ = x => [x, ...(x.job ? [] : x.team || []).filter(t => t.state === 'ok').map(t => ({ ...t, acc: { name: t.name, tel: t.tel || '' }, job: 1, shut: shut(x), shop: x.shop }))];
   const people = () => { const ex = all_(EX ||= sample()); [...ex, SAMPLE].forEach(s => (ME.tk || []).forEach(t => { if (t.s === slug(s) && !s.books.some(b => b.id === t.b.id)) s.books.push(t.b); })); return [...(ready(S) ? all_(S) : []), ...(S.back ? all_(S.back) : []), ...ex, SAMPLE]; };
   const soon = b => { const n = now(); return b.date > n.date || b.date === n.date && b.end > n.min; };
   const mineTk = () => (ME.tk || []).filter(t => soon(t.b)).map(t => { const s = people().find(s => slug(s) === t.s); return { s, b: s?.books.find(b => b.id === t.b.id) }; }).filter(t => t.b).sort((a, b) => byTime(a.b, b.b));
@@ -151,10 +151,14 @@
     view = 'cl'; $('work').hidden = true; $('cl').hidden = false; document.body.classList.remove('in-work'); document.body.classList.add('in-cl', 'go-now'); document.body.dataset.view = 'cl';
     const bk = C.mv ? `<button type="button" class="clb" id="mvX" aria-label="Не переносить">${ic('back')}</button>` : C.from ? `<button type="button" class="clb" data-go="${C.from}" aria-label="Назад">${ic('back')}</button>` : '', rs = shop.rates || [], rate = rs.length ? (rs.reduce((a, n) => a + n, 0) / rs.length).toFixed(1) : '';
     if (C.done) {
-      const b = B.last, n0 = now(), early = b.date > n0.date || b.start > n0.min; // перенести можно, пока стрижка не началась
+      const b = B.last, n0 = now(), early = !shut(shop) && (b.date > n0.date || b.start > n0.min); // перенести можно, пока стрижка не началась
       $('cl').innerHTML = `<div class="cld"><button type="button" class="clb clx" data-go="find" aria-label="Закрыть">${ic('x')}</button><div class="rcp tkt"><div class="pap"><span class="lg2 okg">${ic('chk')}</span><h1 tabindex="-1" id="clT">Вы записаны!</h1><p>${esc([shop.acc.name, shop.shop.name].filter(Boolean).join(', '))}</p><hr><p class="clt">${Core.toTime(b.start)}</p><p>${day(b.date)}, ${WDL[Core.weekday(b.date)]}</p><hr><p class="pl"><span>${esc(said(b.items))}</span><b>${som(+b.price || 0)}</b></p><p class="pl adr"><span>Адрес</span><b>${esc(place())}</b></p></div><div class="zz"></div></div><div class="clr${shop.acc.tel ? ' two2' : ''}"><button type="button" class="clg" id="way">${ic('pin')}Как доехать</button>${shop.acc.tel ? `<a class="clg clc" href="tel:${esc(shop.acc.tel.replace(/[^\d+]/g, ''))}">${ic('tel')}Позвонить</a>` : ''}</div><div class="clr${early ? ' two2' : ''}">${early ? '<button type="button" class="cltx" id="mv1">Перенести</button>' : ''}<button type="button" class="cltx" id="cancel">${early ? 'Отменить' : 'Отменить запись'}</button></div>${C.again ? '<button type="button" class="cltx" id="more1">Записаться ещё раз</button>' : ''}</div>`;
       if (early) $('mv1').onclick = moveMine; $('way').onclick = way; $('cancel').onclick = () => ask(B.last, clName(), () => { const i = shop.books.findIndex(x => x.id === B.last.id); if (i >= 0) shop.books.splice(i, 1); save(); keepMe({ tk: (ME.tk || []).filter(t => t.b.id !== B.last.id) }); fresh1(); toast('Запись отменена'); });
       if ($('more1')) $('more1').onclick = fresh1;
+    } else if (shut(shop)) { // подписка не оплачена: запись закрыта, но позвонить и доехать можно
+      const tl = shop.acc.tel.replace(/[^\d+]/g, '');
+      $('cl').innerHTML = `<div class="clh">${bk}<div class="clw">${ava(clName(), shop.photo)}<div><h1 tabindex="-1" id="clT">${esc(clName())}</h1><p>${rate ? `${ic('star')}${rate} · ` : ''}${esc(shop.shop.name)}</p><button type="button" id="way">${ic('pin')}<span>${esc(place())}</span></button></div>${shop.acc.tel ? `<a class="cll" href="tel:${esc(shop.acc.tel.replace(/[^\d+]/g, ''))}" aria-label="Позвонить барберу">${ic('tel')}</a>` : ''}</div></div><div class="clf shc"><i>${ic('lock')}</i><h2>Онлайн-запись сейчас закрыта</h2><p>${tl ? 'Позвоните барберу, он запишет вас сам' : 'Попробуйте позже или приходите в барбершоп'}</p>${tl ? `<a class="clg" href="tel:${esc(tl)}">${ic('tel')}Позвонить</a>` : ''}</div>`;
+      $('way').onclick = way;
     } else {
       $('cl').innerHTML = `<div class="clh">${bk}<div class="clw">${ava(clName(), shop.photo)}<div><h1 tabindex="-1" id="clT">${esc(clName())}</h1><p>${rate ? `${ic('star')}${rate} · ` : ''}${esc(shop.shop.name)}</p><button type="button" id="way">${ic('pin')}<span>${esc(place())}</span></button></div>${shop.acc.tel ? `<a class="cll" href="tel:${esc(shop.acc.tel.replace(/[^\d+]/g, ''))}" aria-label="Позвонить барберу">${ic('tel')}</a>` : ''}</div></div>
 <form class="clf" id="clF" novalidate>${C.mv ? `<p class="mvn">${ic('mv')}<span>Переносим запись<b>${day(C.mv.date)}, ${Core.toTime(C.mv.start)}</b></span></p>` : ''}<section id="c1"><h2><i>1</i>Что делаем?</h2><div id="pk"></div></section><section id="c2"><h2><i>2</i>Когда?</h2><div class="cdays" id="days"></div><p class="cday" id="cDay"></p><div class="ctimes" id="times"></div></section>
@@ -184,6 +188,7 @@
     const l = picked(); $('cSum').innerHTML = `<b>${l.length ? som(sum(l, 'price')) : 'Выберите услугу'}</b>${B.start != null ? `${day(B.date)}, ${B.start === m0 ? 'сейчас' : Core.toTime(B.start)}` : l.length ? 'Теперь выберите время' : ''}`;
   }
   function bookIt() {
+    if (shut(shop)) return client();
     const go = (id, t) => { err(t); $(id).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); };
     if (!B.ids.length) return go('c1', 'Выберите услугу');
     if (B.start != null && !times(B.date).includes(B.start)) { pick1(); return go('c2', 'Это время уже занято. Выберите другое'); }
@@ -315,7 +320,7 @@
       const eT = mt ? `Вам, ${eff(ed, mt.log, mt.pct)}с ${som(full).replace(' сом', '')}` : S.job || who() === 'all' ? 'Ваши деньги сегодня' : team().length ? 'Вы подстригли сами' : 'Заработано сегодня';
       const stat = (i, n, t, d, sp, go) => `<button class="box stat" data-sheet="${go}">${ic(i)}<b>${n}</b>${diff(d)}<small>${t}</small>${spark(sp)}</button>`;
       return `<div class="top"><div class="wall" aria-hidden="true"><img src="hall-phone-clean.jpg?v=7d92b5" alt="">${sign(S.shop.name || S.acc.name)}</div><div class="bar">${S.shop.name ? `<span class="nm">${esc(S.shop.name)}</span>` : '<button class="nm nn" data-sheet="shop">Назвать барбершоп</button>'}<button class="bell" data-sheet="news" aria-label="Новые записи: ${fresh_}">${ic('bell')}${fresh_ ? `<b>${fresh_}</b>` : ''}</button><button class="av" data-tab="settings" aria-label="Мои данные">${S.photo ? `<img src="${esc(S.photo)}" alt="">` : esc((S.acc.name || 'М')[0].toUpperCase())}</button></div><div class="hi"><h1>Привет${S.acc.name ? ', ' + esc(S.acc.name) : ''}!</h1><p>Хорошего рабочего дня</p></div></div>
-${need.length ? `<div class="box list steps"><h2>Чтобы клиенты могли записаться</h2>${need.join('')}</div>` : ''}
+${shutBox()}${need.length ? `<div class="box list steps"><h2>Чтобы клиенты могли записаться</h2>${need.join('')}</div>` : ''}
 <div class="stats">${stat('cal', on(t), 'Сегодня записано', on(t) - on(y), last7(on), 'tOn')}${stat('ok', dn(t), 'Сделано сегодня', 0, last7(dn), 'tDone')}<button class="box stat" data-sheet="rate">${ic('star')}<b>${rate || '–'}</b><em></em><small>${rate ? 'Рейтинг' : 'Оценок пока нет'}</small></button><button class="box stat mon" data-sheet="tEarn">${ic('card')}<b>${som(earn).replace(' сом', '<i>сом</i>')}</b><small>${eT}</small></button></div>
 ${circles()}${mt ? onlySee() : `<button class="gold" data-sheet="add">${ic('calp')}Записать клиента<span class="ar">${ic('go')}</span></button>`}
 <div class="cols"><div class="box list"><div class="hd">${ic('cal')}<h2>Ближайшие записи</h2><button class="more" data-tab="sched">Все записи →</button></div>${next.map(b => row(b)).join('') || '<p class="empty">Здесь появятся ваши клиенты</p>'}</div>
@@ -517,6 +522,7 @@ ${mt ? onlySee() : `<div class="bt2"><button class="ln" data-sheet="block">${ic(
   const job = () => sheet('job', `<div class="stf">${tick(S.shop.name, `<p>${esc([S.shop.addr, S.shop.mark].filter(Boolean).join(', '))}</p><hr><p>С каждой стрижки ${esc(dat(S.job.boss))}</p><p class="pc3">${S.job.pct}%</p><p>${share_(S.job.pct)}</p>`)}<p class="hint">Подписку за вас платит ${esc(S.job.boss)}</p><button type="button" class="txt2" data-leave="1">Уйти из ${esc(S.shop.name)}</button></div>`);
   // ссылка-приглашение. Настоящие придут с сервером, пока работают свои и пример: ?i=primer
   const byInvite = c => { const o = S.back || S, t = o.team?.find(t => t.code === c && t.state === 'wait' && t.exp >= now().date); if (t) { if (S.back) S = S.back; return eyeIn(t); }
+    if (c === 'den16') { S = sample(); S.since = Core.addDays(now().date, -FREE); W.seen = true; save(); return work('home'); } // пример: бесплатные дни закончились
     if (c === 'primer') { if (S.back) S = S.back; if (!S.in || S.demo) S = sample(true); if (!S.job) S.invite = { boss: 'Азиз', shop: { name: 'Barber Aziz', addr: 'Ош, ул. Масалиева, 5', mark: '' }, pct: 50 }; save(); return work('home'); }
     if (S.in) { work('home'); return toast('Ссылка устарела или уже использована'); } show('login', false); err('Приглашения по ссылке скоро заработают'); };
   /* услуга: цена и время барабаном, цену можно и набрать */
@@ -666,14 +672,20 @@ ${b.m ? '' : `<button class="go" data-again="${b.id}">Записать снов�
   const PLANS = [['1', 500, 'Только вы', 1], ['3', 1200, 'Вы и до 2 сотрудников', 3], ['4', 1600, 'Вы и до 3 сотрудников', 4], ['Безлимит', 2300, 'Вы и сколько угодно сотрудников', 9]];
   const crew = () => 1 + mates().filter(t => t.state === 'ok' || t.state === 'wait').length; // сколько барберов с главным
   const FREE = 15; // дней бесплатно, с 16-го нужна подписка
-  const left = () => { if (!S.since) { S.since = now().date; save(); } return FREE - Math.round((new Date(now().date) - new Date(S.since)) / 864e5); };
+  const leftOf = s => s.since ? FREE - Math.round((new Date(now().date) - new Date(s.since)) / 864e5) : FREE;
+  const left = () => { if (!S.since) { S.since = now().date; save(); } return leftOf(S); };
+  // бесплатные дни кончились, а оплаты нет: клиенты не могут записаться. paid: до какого числа оплачено
+  const shut = s => s.job ? !!(s.shut || s.back && shut(s.back)) : leftOf(s) <= 0 && !(s.paid >= now().date);
+  const shutBox = () => { const d = S.job || S.paid >= now().date ? 9 : left(), st = shut(S); if (!st && d > 3) return '';
+    const h = S.job ? `<b>Запись для клиентов закрыта</b><small>${esc(S.job.boss)} ещё не оплатил подписку</small>` : st ? '<b>Клиенты не могут записаться</b><small>Бесплатные дни закончились. Ваши записи, история и деньги на месте</small>' : `<b>${d === 1 ? 'Сегодня последний бесплатный день' : `Бесплатно ещё ${plural(d, 'день', 'дня', 'дней')}`}</b><small>Потом нужна подписка, чтобы клиенты могли записываться</small>`;
+    return `<div class="offb shb"><i>${ic(st ? 'lock' : 'clock')}</i><span>${h}</span>${S.job ? '' : `<div><button type="button" data-sheet="sub">${st ? 'Открыть запись снова' : 'Посмотреть подписку'}</button></div>`}</div>`; };
   const freeTxt = () => { const d = left(); return d > 1 ? `Бесплатно ещё ${plural(d, 'день', 'дня', 'дней')}` : d === 1 ? 'Сегодня последний бесплатный день' : 'Бесплатные 15 дней закончились'; };
   const subHtml = () => { const k = W.plan, [, pr, who, n] = PLANS[k], man = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.6-4.300 3.600-6.500 7.500-6.500s6.900 2.200 7.500 6.500"/></svg>', li = (t, soon) => `<li>${ic('chk')}<span>${t}</span>${soon ? '<small>скоро</small>' : ''}</li>`;
     return `<div class="subs"><p class="free2"><i><svg class="i" viewBox="0 0 24 24"><path d="M4 10h16v10.500H4zM3 6.500h18V10H3zM12 6.500v14M12 6.500C10 6.500 7.500 5.800 7.500 4.300S10.700 2.800 12 6.500c1.300-3.700 4.500-3.700 4.500-2.200S14 6.500 12 6.500z"/></svg></i>${freeTxt()}</p>
 <h3 id="sbH">Сколько вас работает?</h3><div class="sg" role="group" aria-labelledby="sbH">${PLANS.map((p, i) => `<button type="button" data-plan="${i}" aria-pressed="${i === k}">${p[0]}</button>`).join('')}</div>
 <div class="big2" aria-live="polite"><div class="ppl" aria-hidden="true">${`<i class="me2">${man}</i>` + `<i>${man}</i>`.repeat(Math.min(n, 4) - 1)}${n > 4 ? '<i class="inf"><svg class="i" viewBox="0 0 24 24"><path d="M12 12c-2-3-3.600-4.200-5.500-4.200a4.200 4.200 0 0 0 0 8.400C8.400 16.200 10 15 12 12s3.600-4.200 5.500-4.200a4.200 4.200 0 0 1 0 8.400C15.600 16.200 14 15 12 12z"/></svg></i>' : ''}</div><strong>${som(pr).replace(' сом', '')}<em>сом в месяц</em></strong><p>${who}</p></div>
 <ul>${li('Расписание, статистика и история')}${li('Ваш QR-код и ссылка')}${n > 1 ? li('У каждого своё расписание') + li('Видно, кто сколько заработал') : li('Услуги и цены меняете сами')}</ul>
-${W.need ? '<p class="nd">Чтобы добавить ещё одного сотрудника, нужен этот тариф</p>' : ''}<button type="button" class="go${k === S.plan ? ' got' : ''}" data-take="${k}" ${n < crew() ? 'disabled' : ''}>${n < crew() ? `Мало: вас уже ${crew()}` : k === S.plan ? ic('chk') + 'Это ваш тариф' : 'Выбрать'}</button><p class="hint">${left() > 0 ? 'Первые 15 дней бесплатно, потом платно' : 'Оплату скоро включим, пока можно пользоваться'}</p></div>`; };
+${W.need ? '<p class="nd">Чтобы добавить ещё одного сотрудника, нужен этот тариф</p>' : ''}<button type="button" class="go${k === S.plan ? ' got' : ''}" data-take="${k}" ${n < crew() ? 'disabled' : ''}>${n < crew() ? `Мало: вас уже ${crew()}` : k === S.plan ? ic('chk') + 'Это ваш тариф' : 'Выбрать'}</button><p class="hint">${left() > 0 ? 'Первые 15 дней бесплатно, потом платно' : 'Чтобы оплатить, напишите нам. Запись для клиентов откроем сразу после оплаты'}</p>${left() > 0 ? '' : `<a class="go" href="https://wa.me/996${HELP.replace(/\D/g, '').slice(1)}?text=${encodeURIComponent(`Здравствуйте! Хочу оплатить подписку main barber: ${PLANS[S.plan ?? k][1]} сом в месяц. ${S.acc.name}, ${S.shop.name}`)}" target="_blank" rel="noopener">${ic('hlp')}Написать и оплатить</a>`}</div>`; };
   const HELP = '0551 18 81 81'; // номер MIFCODE для барберов
   const open2 = id => {
     if (id !== 'sub') W.need = false; W.peek = '';
@@ -734,7 +746,7 @@ ${W.need ? '<p class="nd">Чтобы добавить ещё одного сот
   });
   $('sampleB').onclick = () => { S = sample(); save(); work('home'); };
   setInterval(() => {
-    if (document.hidden) return; if (view === 'cl') return C.done ? 0 : pick1(); if (view === 'work') return work(W.tab, false);
+    if (document.hidden) return; if (view === 'cl') return C.done || shut(shop) ? 0 : pick1(); if (view === 'work') return work(W.tab, false);
     if (W.list && $('any').querySelector('.dy')) { const y = $('dlg').scrollTop, id = W.list; work(W.tab, false); today(id); $('dlg').scrollTop = y; } // открытый список сам меняется по времени
   }, 60000);
   const KEEP = ['sName', 'sAddr', 'sMark', 'qName'], hot = window.claude?.hot;
