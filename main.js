@@ -19,9 +19,10 @@
   const now = () => Core.nowIn('Asia/Bishkek');
   const day = d => d === now().date ? 'Сегодня' : d === Core.addDays(now().date, 1) ? 'Завтра' : `${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]}`;
   const picked = () => shop.svc.filter(s => B.ids.includes(s.id)), sum = (l, k) => l.reduce((a, s) => a + +s[k], 0);
-  const cfg = s => ({ week: s.week.map(on => ({ on: !!on, from: s.from, to: s.to })), breakFrom: s.bF, breakTo: s.bT, daysOff: [], step: 30 });
+  const cfg = s => ({ week: s.week.map(on => ({ on: !!on, from: s.from, to: s.to })), breakFrom: s.bF, breakTo: s.bT, daysOff: s.off || [], step: 30 });
+  const works = (s, d) => !!s.week[Core.weekday(d)] && !(s.off || []).includes(d); // рабочий ли день
   const busy = s => s.books.filter(b => b.status !== 'noshow');
-  const slots = d => Core.freeSlots(cfg(shop), busy(shop), d, sum(picked(), 'dur') || 30, now());
+  const slots = d => Core.freeSlots(cfg(shop), busy(shop).filter(b => b.id !== C.mv?.id), d, sum(picked(), 'dur') || 30, now());
 
   // экран: заголовок, подзаголовок, куда ведёт «Назад», номер шага
   const SCR = {
@@ -29,8 +30,13 @@
     login: () => ['Добро пожаловать!', 'Вход и регистрация одной кнопкой', 'role'],
     find: () => ['К кому записаться?', 'Регистрация не нужна', 'role']
   };
+  /* отпуск: соседние закрытые дни считаем одним отпуском */
+  const offRun = d => { const o = S.off || [], r = [d]; while (o.includes(Core.addDays(r[0], -1))) r.unshift(Core.addDays(r[0], -1)); while (o.includes(Core.addDays(r[r.length - 1], 1))) r.push(Core.addDays(r[r.length - 1], 1)); return r; };
+  const dm = d => `${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]}`, span_ = (a, b) => a === b ? dm(a) : a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)}–${dm(b)}` : `${dm(a)} – ${dm(b)}`;
+  const offBox = () => { const r = offRun(W.day), m = r.length > 1; return `<div class="offb"><i>${ic('calx')}</i><span><b>${m ? 'Вы закрыли ' + span_(r[0], r[r.length - 1]) : 'Этот день закрыт'}</b><small>Клиенты не могут записаться</small></span><div><button type="button" data-unoff="1">${m ? 'Открыть этот день' : 'Открыть день'}</button>${m ? '<button type="button" data-unoff="all">Открыть все</button>' : ''}</div></div>`; };
   const draw = {
     find() { const l = mineTk(); $('myTk').innerHTML = l.map((t, i) => `<button type="button" class="mtk" data-i="${i}"><span class="l"><b>${Core.toTime(t.b.start)}</b>${day(t.b.date).toLowerCase()}</span><span class="r"><small>Вы записаны</small><b>${esc(clName(t.s))}</b><small>${esc(said(t.b.items))}</small></span>${ic('go')}</button>`).join(''); $('myTk').onclick = e => { const b = e.target.closest('.mtk'); if (b) open(l[+b.dataset.i].s, { from: 'find', tk: l[+b.dataset.i].b.id }); }; },
+    me() { $('uName').value = S.acc.name; $('uTel').value = S.acc.tel || ''; },
     shop() { $('sName').value = S.shop.name; $('sAddr').value = S.shop.addr; $('sMark').value = S.shop.mark; C.geo = S.shop.geo || null; geoT(); },
     svc() { // прайс-лист: нажал на услугу, открылись цена и время
       $('svs').innerHTML = `<div class="rcp tkt"><div class="pap"><span class="lg2">${ic('scis')}</span><h3>${esc(S.shop.name || 'Прайс-лист')}</h3><hr>${S.svc.map(s => `<button type="button" class="sr ${s.on ? '' : 'off'}" data-id="${esc(s.id)}" aria-label="Изменить: ${esc(s.name)}"><span><b>${esc(s.name)}</b><small>${s.on ? mins(s.dur) : 'клиенты не видят'}</small></span>${s.price ? `<strong>${som(s.price).replace(' сом', '&nbsp;сом')}</strong>` : '<em>цена?</em>'}<i>${ic('pen')}</i></button>`).join('')}</div><div class="zz"></div></div>`;
@@ -101,9 +107,14 @@
     navigator.geolocation.getCurrentPosition(p => { const c = p.coords; if (c.accuracy > 150) { geoT(); return err('Место определилось неточно. Выйдите к входу и нажмите ещё раз'); } C.geo = [+c.latitude.toFixed(6), +c.longitude.toFixed(6)]; err(''); geoT(); },
       e => { geoT(); err(e.code === 1 ? 'Телефон не дал доступ к месту. Разрешите его в настройках телефона для браузера' : 'Не получилось узнать место. Попробуйте ещё раз'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   };
+  const pin_ = () => { if (ready(S) && !S.slug) S.slug = slug(S); }; // имя поменяли, а ссылка и QR-код остаются прежними
+  on('me', () => {
+    if (!check(['uName', v => v.trim().length > 1, 'Напишите имя'], ['uTel', v => !v.trim() || phone(v), 'Проверьте номер телефона'])) return;
+    pin_(); S.acc.name = $('uName').value.trim(); S.acc.tel = $('uTel').value.trim(); save(); saved();
+  });
   on('shop', () => {
     if (!check(['sName', v => v.trim().length > 1, 'Напишите название барбершопа'], ['sAddr', v => v.trim().length > 3, 'Напишите адрес, чтобы клиент вас нашёл'])) return;
-    S.shop = { name: $('sName').value.trim(), addr: $('sAddr').value.trim(), mark: $('sMark').value.trim(), ...(C.geo ? { geo: C.geo } : {}) }; save(); saved();
+    pin_(); S.shop = { name: $('sName').value.trim(), addr: $('sAddr').value.trim(), mark: $('sMark').value.trim(), ...(C.geo ? { geo: C.geo } : {}) }; save(); saved();
   });
   let HW = [];
   $('dw').onclick = e => { const b = e.target.closest('button'); if (!b) return; HW[b.dataset.d] = HW[b.dataset.d] ? 0 : 1; b.setAttribute('aria-pressed', !!HW[b.dataset.d]); err(''); };
@@ -121,34 +132,35 @@
 
   /* ---------- страница клиента: открывается по QR-коду или ссылке барбера, всё на одном листе ---------- */
   const MKEY = 'main-barber-me', C = { from: '', here: false, done: false, geo: null }; let ME = {}; try { ME = JSON.parse(localStorage.getItem(MKEY)) || {}; } catch { }
-  let EX; const all_ = x => [x, ...(x.job ? [] : x.team || []).filter(t => t.state === 'ok').map(t => ({ ...t, acc: { name: t.name }, job: 1, shop: x.shop }))];
+  let EX; const all_ = x => [x, ...(x.job ? [] : x.team || []).filter(t => t.state === 'ok').map(t => ({ ...t, acc: { name: t.name, tel: t.tel || '' }, job: 1, shop: x.shop }))];
   const people = () => { const ex = all_(EX ||= sample()); [...ex, SAMPLE].forEach(s => (ME.tk || []).forEach(t => { if (t.s === slug(s) && !s.books.some(b => b.id === t.b.id)) s.books.push(t.b); })); return [...(ready(S) ? all_(S) : []), ...(S.back ? all_(S.back) : []), ...ex, SAMPLE]; };
   const soon = b => { const n = now(); return b.date > n.date || b.date === n.date && b.end > n.min; };
   const mineTk = () => (ME.tk || []).filter(t => soon(t.b)).map(t => { const s = people().find(s => slug(s) === t.s); return { s, b: s?.books.find(b => b.id === t.b.id) }; }).filter(t => t.b).sort((a, b) => byTime(a.b, b.b));
   const keepMe = o => { Object.assign(ME, o); try { localStorage.setItem(MKEY, JSON.stringify(ME)); } catch { } };
   const open = (s, o = {}) => {
-    shop = s; Object.assign(C, { from: '', here: false, done: false }, o); Object.assign(B, { ids: [], date: '', start: null, last: null });
+    shop = s; Object.assign(C, { from: '', here: false, done: false, mv: null }, o); Object.assign(B, { ids: [], date: '', start: null, last: null });
     const only = s.svc.filter(x => x.on && x.price); if (only.length === 1) B.ids = [only[0].id];
     const was = o.tk ? s.books.find(b => b.id === o.tk) : s.books.find(b => (ME.tk || []).some(t => t.b.id === b.id) && soon(b)); if (was) { B.last = was; C.done = true; C.again = true; } else C.again = false; // уже записан: сразу показываем его талон
     client();
   };
   // по QR-коду клиент уже стоит в барбершопе, поэтому ему можно записаться и на «сейчас»
-  const nowSlot = () => { if (!C.here) return null; const n = now(), m = Math.ceil(n.min / 5) * 5, f = Core.freeSlots({ ...cfg(shop), step: 5 }, busy(shop), n.date, sum(picked(), 'dur') || 30, { date: n.date, min: n.min - 600 }); return f.includes(m) ? m : null; };
+  const nowSlot = () => { if (!C.here) return null; const n = now(), m = Math.ceil(n.min / 5) * 5, f = Core.freeSlots({ ...cfg(shop), step: 5 }, busy(shop).filter(b => b.id !== C.mv?.id), n.date, sum(picked(), 'dur') || 30, { date: n.date, min: n.min - 600 }); return f.includes(m) ? m : null; };
   const times = d => { const f = slots(d), m = d === now().date ? nowSlot() : null; return m == null ? f : [m, ...f.filter(x => x > m)]; };
   const clName = (s = shop) => s.acc.name || s.shop.name, place = () => [shop.shop.addr, shop.shop.mark].filter(Boolean).join(', ');
   function client() {
     view = 'cl'; $('work').hidden = true; $('cl').hidden = false; document.body.classList.remove('in-work'); document.body.classList.add('in-cl', 'go-now'); document.body.dataset.view = 'cl';
-    const bk = C.from ? `<button type="button" class="clb" data-go="${C.from}" aria-label="Назад">${ic('back')}</button>` : '', rs = shop.rates || [], rate = rs.length ? (rs.reduce((a, n) => a + n, 0) / rs.length).toFixed(1) : '';
+    const bk = C.mv ? `<button type="button" class="clb" id="mvX" aria-label="Не переносить">${ic('back')}</button>` : C.from ? `<button type="button" class="clb" data-go="${C.from}" aria-label="Назад">${ic('back')}</button>` : '', rs = shop.rates || [], rate = rs.length ? (rs.reduce((a, n) => a + n, 0) / rs.length).toFixed(1) : '';
     if (C.done) {
-      const b = B.last;
-      $('cl').innerHTML = `<div class="cld"><button type="button" class="clb clx" data-go="find" aria-label="Закрыть">${ic('x')}</button><div class="rcp tkt"><div class="pap"><span class="lg2 okg">${ic('chk')}</span><h1 tabindex="-1" id="clT">Вы записаны!</h1><p>${esc([shop.acc.name, shop.shop.name].filter(Boolean).join(', '))}</p><hr><p class="clt">${Core.toTime(b.start)}</p><p>${day(b.date)}, ${WDL[Core.weekday(b.date)]}</p><hr><p class="pl"><span>${esc(said(b.items))}</span><b>${som(+b.price || 0)}</b></p><p class="pl adr"><span>Адрес</span><b>${esc(place())}</b></p></div><div class="zz"></div></div><button type="button" class="clg" id="way">${ic('pin')}Как доехать</button><button type="button" class="cltx" id="cancel">Отменить запись</button>${C.again ? '<button type="button" class="cltx" id="more1">Записаться ещё раз</button>' : ''}</div>`;
-      $('way').onclick = way; $('cancel').onclick = () => ask(B.last, clName(), () => { const i = shop.books.findIndex(x => x.id === B.last.id); if (i >= 0) shop.books.splice(i, 1); save(); keepMe({ tk: (ME.tk || []).filter(t => t.b.id !== B.last.id) }); fresh1(); toast('Запись отменена'); });
+      const b = B.last, n0 = now(), early = b.date > n0.date || b.start > n0.min; // перенести можно, пока стрижка не началась
+      $('cl').innerHTML = `<div class="cld"><button type="button" class="clb clx" data-go="find" aria-label="Закрыть">${ic('x')}</button><div class="rcp tkt"><div class="pap"><span class="lg2 okg">${ic('chk')}</span><h1 tabindex="-1" id="clT">Вы записаны!</h1><p>${esc([shop.acc.name, shop.shop.name].filter(Boolean).join(', '))}</p><hr><p class="clt">${Core.toTime(b.start)}</p><p>${day(b.date)}, ${WDL[Core.weekday(b.date)]}</p><hr><p class="pl"><span>${esc(said(b.items))}</span><b>${som(+b.price || 0)}</b></p><p class="pl adr"><span>Адрес</span><b>${esc(place())}</b></p></div><div class="zz"></div></div><div class="clr${shop.acc.tel ? ' two2' : ''}"><button type="button" class="clg" id="way">${ic('pin')}Как доехать</button>${shop.acc.tel ? `<a class="clg clc" href="tel:${esc(shop.acc.tel.replace(/[^\d+]/g, ''))}">${ic('tel')}Позвонить</a>` : ''}</div><div class="clr${early ? ' two2' : ''}">${early ? '<button type="button" class="cltx" id="mv1">Перенести</button>' : ''}<button type="button" class="cltx" id="cancel">${early ? 'Отменить' : 'Отменить запись'}</button></div>${C.again ? '<button type="button" class="cltx" id="more1">Записаться ещё раз</button>' : ''}</div>`;
+      if (early) $('mv1').onclick = moveMine; $('way').onclick = way; $('cancel').onclick = () => ask(B.last, clName(), () => { const i = shop.books.findIndex(x => x.id === B.last.id); if (i >= 0) shop.books.splice(i, 1); save(); keepMe({ tk: (ME.tk || []).filter(t => t.b.id !== B.last.id) }); fresh1(); toast('Запись отменена'); });
       if ($('more1')) $('more1').onclick = fresh1;
     } else {
-      $('cl').innerHTML = `<div class="clh">${bk}<div class="clw">${ava(clName(), shop.photo)}<div><h1 tabindex="-1" id="clT">${esc(clName())}</h1><p>${rate ? `${ic('star')}${rate} · ` : ''}${esc(shop.shop.name)}</p><button type="button" id="way">${ic('pin')}<span>${esc(place())}</span></button></div></div></div>
-<form class="clf" id="clF" novalidate><section id="c1"><h2><i>1</i>Что делаем?</h2><div id="pk"></div></section><section id="c2"><h2><i>2</i>Когда?</h2><div class="cdays" id="days"></div><p class="cday" id="cDay"></p><div class="ctimes" id="times"></div></section>
+      $('cl').innerHTML = `<div class="clh">${bk}<div class="clw">${ava(clName(), shop.photo)}<div><h1 tabindex="-1" id="clT">${esc(clName())}</h1><p>${rate ? `${ic('star')}${rate} · ` : ''}${esc(shop.shop.name)}</p><button type="button" id="way">${ic('pin')}<span>${esc(place())}</span></button></div>${shop.acc.tel ? `<a class="cll" href="tel:${esc(shop.acc.tel.replace(/[^\d+]/g, ''))}" aria-label="Позвонить барберу">${ic('tel')}</a>` : ''}</div></div>
+<form class="clf" id="clF" novalidate>${C.mv ? `<p class="mvn">${ic('mv')}<span>Переносим запись<b>${day(C.mv.date)}, ${Core.toTime(C.mv.start)}</b></span></p>` : ''}<section id="c1"><h2><i>1</i>Что делаем?</h2><div id="pk"></div></section><section id="c2"><h2><i>2</i>Когда?</h2><div class="cdays" id="days"></div><p class="cday" id="cDay"></p><div class="ctimes" id="times"></div></section>
 <section id="c3"><h2><i>3</i>Кого записать?</h2><label class="rl" for="cName">Ваше имя</label><div class="rf">${ic('ppl1')}<input id="cName" type="text" autocomplete="name" maxlength="40" placeholder="Например, Тимур"></div><label class="rl" for="cTel">Телефон</label><div class="rf">${ic('tel')}<input id="cTel" type="tel" autocomplete="tel" maxlength="24" placeholder="0700 00 00 00"></div></section>
-<p class="demo3">Просмотр: данные остаются на этом устройстве</p><div class="clp"><p class="err" role="alert"></p><div><span id="cSum"></span><button class="clg">Записаться</button></div></div></form>`;
+<p class="demo3">Просмотр: данные остаются на этом устройстве</p><div class="clp"><p class="err" role="alert"></p><div><span id="cSum"></span><button class="clg">${C.mv ? 'Перенести' : 'Записаться'}</button></div></div></form>`;
+      if (C.mv) $('mvX').onclick = () => { B.last = C.mv; C.mv = null; C.done = true; client(); };
       $('cName').value = ME.name || ''; $('cTel').value = ME.tel || ''; $('way').onclick = way;
       $('pk').innerHTML = shop.svc.filter(s => s.on && s.price).map(s => `<button type="button" class="ctk" data-id="${esc(s.id)}"><span class="l"><b>${som(s.price).replace(' сом', '')}</b>сом</span><span class="r"><b>${esc(s.name)}</b><small>${mins(s.dur)}</small></span><i>${ic('chk')}</i></button>`).join('');
       $('pk').onclick = e => { const b = e.target.closest('.ctk'); if (!b) return; const id = b.dataset.id, one = $('pk').children.length === 1; B.ids = one ? [id] : B.ids.includes(id) ? B.ids.filter(x => x !== id) : [...B.ids, id]; err(''); pick1(); };
@@ -159,7 +171,8 @@
     tint(); scrollTo(0, 0); $('clT').focus({ preventScroll: true });
   }
   const WDL = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
-  const fresh1 = () => { Object.assign(B, { ids: [], date: '', start: null, last: null }); C.done = C.again = false; client(); };
+  const fresh1 = () => { Object.assign(B, { ids: [], date: '', start: null, last: null }); C.done = C.again = false; C.mv = null; client(); };
+  const moveMine = () => { const b = B.last, now_ = shop.svc.filter(s => s.on && s.price && b.items.includes(s.name)).map(s => s.id); Object.assign(B, { ids: now_, date: b.date, start: null }); C.mv = b; C.done = false; client(); };
   function pick1() { // обновляем отметки, дни и время, поля с именем не трогаем
     const list = Array.from({ length: Core.DAYS_AHEAD }, (_, i) => Core.addDays(now().date, i)).map(d => [d, times(d)]);
     if (!list.some(([d, f]) => d === B.date && f.length)) { B.date = (list.find(([, f]) => f.length) || [''])[0]; B.start = null; }
@@ -177,7 +190,8 @@
     if (B.start == null) return go('c2', 'Выберите время');
     if (!check(['cName', v => v.trim().length > 1, 'Напишите имя'], ['cTel', phone, 'Проверьте номер телефона'])) return;
     B.last = { id: uid(), by: 'site', seen: false, at: Date.now(), date: B.date, start: B.start, end: B.start + sum(picked(), 'dur'), name: $('cName').value.trim(), tel: $('cTel').value.trim(), items: picked().map(s => s.name), price: sum(picked(), 'price') };
-    shop.books.push(B.last); save(); keepMe({ name: B.last.name, tel: B.last.tel, tk: [...(ME.tk || []).filter(t => soon(t.b)), { s: slug(shop), b: B.last }].slice(-20) }); C.done = true; C.again = false; client();
+    const old = C.mv; if (old) { const i = shop.books.findIndex(x => x.id === old.id); if (i >= 0) shop.books.splice(i, 1); B.last.was = { date: old.date, start: old.start }; C.mv = null; }
+    shop.books.push(B.last); save(); keepMe({ name: B.last.name, tel: B.last.tel, tk: [...(ME.tk || []).filter(t => soon(t.b) && t.b.id !== old?.id), { s: slug(shop), b: B.last }].slice(-20) }); C.done = true; C.again = false; client();
   }
   /* навигатор: если барбер отметил место, маршрут ведёт точно к двери, иначе карта ищет адрес */
   const roads = s => { const g = s.geo, a = encodeURIComponent([s.addr, 'Кыргызстан'].join(', ')), p = g ? `${g[0]},${g[1]}` : a;
@@ -203,14 +217,14 @@
   });
   $('splash').onclick = () => { $('splash').remove(); document.body.classList.add('go-now'); }; // нажатие пропускает заставку
   /* ---------- рабочее место барбера ---------- */
-  const P = { bld: '<path d="M4 20.500V9.500l6-3v14M10 20.500V4l10 4v12.500M2.500 20.500h19M14 10.500v.01M14 14v.01M17 11.500v.01M17 15v.01"/>', nav: '<path d="M20.500 3.500L3.500 10.800l7.400 2.300 2.300 7.400z"/>', glb: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>', cmp: '<circle cx="12" cy="12" r="8.500"/><path d="M15.800 8.200l-2.300 5.300-5.300 2.300 2.300-5.300z"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', ppl1: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.6-4.300 3.600-6.500 7.500-6.500s6.900 2.200 7.500 6.500"/>', back: '<path d="M14.500 5L8 12l6.500 7"/>', beard: '<path d="M5 5v7c0 5 3 8.500 7 8.500s7-3.500 7-8.500V5"/><path d="M5 11c2-1.500 4-2 7-2s5 .5 7 2"/><path d="M9.500 13.800c1.600-1 3.400-1 5 0"/>', kid: '<circle cx="12" cy="12.500" r="7.500"/><path d="M12 5c0-1.500 1-2.300 2.300-2M9.300 12h.01M14.700 12h.01M9.500 15.500c1.500 1.300 3.500 1.300 5 0"/>', home: '<path d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500V14h-5v6.500H5a1 1 0 0 1-1-1z"/>', ppl: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 19.500c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.500 3.500 5"/>', cal: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>', calp: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/>', set: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>', ok: '<circle cx="12" cy="12" r="8.500"/><path d="M8.300 12.300l2.600 2.600 4.800-5.300"/>', chk: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>', moon: '<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>', phone: '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/>', brush: '<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.600-2.200-.5-1.500.4-2.800 2-2.800h2c1.800 0 2.900-1.200 2.900-3.200 0-5-3.800-8.800-8.500-8.800z"/><path d="M8 11h.01M11 7.800h.01M15.200 8.500h.01" stroke-width="2.600"/>', star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>', go: '<path d="M9.500 5l6.500 7-6.500 7"/>', dots: '<circle cx="5" cy="12" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="19" cy="12" r="1.700"/>', bars: '<path d="M5 20v-7h3.500v7zM10.300 20V5h3.500v15zM15.500 20V9.500H19V20z"/>', tel: '<path d="M6 3.500h3l1.500 4.500-2 1.500a12 12 0 0 0 6 6l1.500-2 4.500 1.500v3a2 2 0 0 1-2.200 2A16.500 16.500 0 0 1 4 5.700 2 2 0 0 1 6 3.500z"/>', pen: '<path d="M4.500 19.500l1-4.200L16 4.800a1.800 1.800 0 0 1 2.500 0l.7.700a1.800 1.800 0 0 1 0 2.500L8.700 18.500z"/><path d="M14 7l3 3"/>', down: '<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>', up: '<path d="M12 15V4M8 7.500L12 3.500l4 4M7 11H5.500v9.500h13V11H17"/>', link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/>', copy: '<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.500"/><path d="M15.500 8.500V6A2.500 2.500 0 0 0 13 3.500H6.500A2.500 2.500 0 0 0 4 6v6.500A2.500 2.500 0 0 0 6.500 15h2"/>', wa: '<path d="M4 20l1.200-4A8.300 8.300 0 1 1 8.300 19z"/><path d="M9 8.700c0 3.400 2.900 6.300 6.300 6.300l.7-1.700-2-1-1 .8a5 5 0 0 1-2.100-2.100l.8-1-1-2z"/>', tg: '<path d="M3.500 11.500L20.500 4.500 17.500 19.500l-5.500-4-3 3-.5-5z"/><path d="M8.500 13.500l8-6"/>', ig: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.700"/><path d="M16.700 7.300v.01"/>', team: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>', eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>', lock: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', scis: '<circle cx="6.500" cy="17.500" r="2.700"/><circle cx="17.500" cy="17.500" r="2.700"/><path d="M8.200 15.300L17 4M15.800 15.300L7 4"/>', clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.500l3.500 2"/>', pin: '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM17.500 17.500H20V20h-2.500z"/>', card: '<rect x="3" y="5.500" width="18" height="13" rx="3"/><path d="M3 10h18"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M14 4H5v16h9M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>' };
+  const P = { calx: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M9.500 13l5 5M14.500 13l-5 5"/>', mv: '<path d="M4 9h15l-4.500-4.500M20 15H5l4.500 4.500"/>', hlp: '<path d="M4 20l1.300-4A8.200 8.200 0 1 1 8.300 19z"/><path d="M8.500 10.500h7M8.500 14h4.500"/>', bld: '<path d="M4 20.500V9.500l6-3v14M10 20.500V4l10 4v12.500M2.500 20.500h19M14 10.500v.01M14 14v.01M17 11.500v.01M17 15v.01"/>', nav: '<path d="M20.500 3.500L3.500 10.800l7.400 2.300 2.300 7.400z"/>', glb: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>', cmp: '<circle cx="12" cy="12" r="8.500"/><path d="M15.800 8.200l-2.300 5.300-5.300 2.300 2.300-5.300z"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', ppl1: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.6-4.300 3.600-6.500 7.500-6.500s6.900 2.200 7.500 6.500"/>', back: '<path d="M14.500 5L8 12l6.500 7"/>', beard: '<path d="M5 5v7c0 5 3 8.500 7 8.500s7-3.500 7-8.500V5"/><path d="M5 11c2-1.500 4-2 7-2s5 .5 7 2"/><path d="M9.500 13.800c1.600-1 3.400-1 5 0"/>', kid: '<circle cx="12" cy="12.500" r="7.500"/><path d="M12 5c0-1.500 1-2.300 2.300-2M9.300 12h.01M14.700 12h.01M9.500 15.500c1.500 1.300 3.500 1.300 5 0"/>', home: '<path d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500V14h-5v6.500H5a1 1 0 0 1-1-1z"/>', ppl: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 19.500c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.500 3.500 5"/>', cal: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>', calp: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/>', set: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>', ok: '<circle cx="12" cy="12" r="8.500"/><path d="M8.300 12.300l2.600 2.600 4.800-5.300"/>', chk: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>', moon: '<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>', phone: '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/>', brush: '<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.600-2.200-.5-1.500.4-2.800 2-2.800h2c1.800 0 2.900-1.200 2.900-3.200 0-5-3.800-8.800-8.500-8.800z"/><path d="M8 11h.01M11 7.800h.01M15.200 8.500h.01" stroke-width="2.600"/>', star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>', go: '<path d="M9.500 5l6.500 7-6.500 7"/>', dots: '<circle cx="5" cy="12" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="19" cy="12" r="1.700"/>', bars: '<path d="M5 20v-7h3.500v7zM10.300 20V5h3.500v15zM15.500 20V9.500H19V20z"/>', tel: '<path d="M6 3.500h3l1.500 4.500-2 1.500a12 12 0 0 0 6 6l1.500-2 4.500 1.500v3a2 2 0 0 1-2.200 2A16.500 16.500 0 0 1 4 5.700 2 2 0 0 1 6 3.500z"/>', pen: '<path d="M4.500 19.500l1-4.200L16 4.800a1.800 1.800 0 0 1 2.500 0l.7.700a1.800 1.800 0 0 1 0 2.500L8.700 18.500z"/><path d="M14 7l3 3"/>', down: '<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>', up: '<path d="M12 15V4M8 7.500L12 3.500l4 4M7 11H5.500v9.500h13V11H17"/>', link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/>', copy: '<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.500"/><path d="M15.500 8.500V6A2.500 2.500 0 0 0 13 3.500H6.500A2.500 2.500 0 0 0 4 6v6.500A2.500 2.500 0 0 0 6.500 15h2"/>', wa: '<path d="M4 20l1.200-4A8.300 8.300 0 1 1 8.300 19z"/><path d="M9 8.700c0 3.400 2.900 6.300 6.300 6.300l.7-1.700-2-1-1 .8a5 5 0 0 1-2.100-2.100l.8-1-1-2z"/>', tg: '<path d="M3.500 11.500L20.500 4.500 17.500 19.500l-5.500-4-3 3-.5-5z"/><path d="M8.500 13.500l8-6"/>', ig: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.700"/><path d="M16.700 7.300v.01"/>', team: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>', eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>', lock: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', scis: '<circle cx="6.500" cy="17.500" r="2.700"/><circle cx="17.500" cy="17.500" r="2.700"/><path d="M8.200 15.300L17 4M15.800 15.300L7 4"/>', clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.500l3.500 2"/>', pin: '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM17.500 17.500H20V20h-2.500z"/>', card: '<rect x="3" y="5.500" width="18" height="13" rx="3"/><path d="M3 10h18"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M14 4H5v16h9M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>' };
   const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
   const TABS = [['home', 'Главная', 'home'], ['cal', 'Расписание', 'sched'], ['set', 'Настройки', 'settings']];
   // вывеска в зале: название барбершопа этого барбера, а не приложения
   const sign = t => {
     t = (t || '').trim(); if (!t) return ''; const w = t.split(/\s+/); let l = [t];
     if (t.length > 11 && w.length > 1) { let best = 99; for (let i = 1; i < w.length; i++) { const a = w.slice(0, i).join(' '), b = w.slice(i).join(' '), m = Math.max(a.length, b.length); if (m < best) { best = m; l = [a, b]; } } }
-    return `<div class="sign" style="font-size:${Math.min(4.6, 42 / Math.max(...l.map(x => x.length))).toFixed(2)}cqw">${ic('scis')}${l.map(x => `<b>${esc(x)}</b>`).join('')}</div>`;
+    return `<div class="sign" style="font-size:${Math.min(4.6, 33 / Math.max(...l.map(x => x.length))).toFixed(2)}cqw">${ic('scis')}${l.map(x => `<b>${esc(x)}</b>`).join('')}</div>`;
   };
   const W = { tab: 'home', day: '', all: false, st: { p: 'w', o: 0, k: -1 }, days: 14 };
   const plural = (n, a, b, c) => { const x = n % 10, y = n % 100; return n + ' ' + (x === 1 && y !== 11 ? a : x > 1 && x < 5 && (y < 12 || y > 14) ? b : c); };
@@ -255,6 +269,7 @@
       return { id: uid(), name, pct, state: 'ok', log: [{ t: Core.addDays(d0, -30) + ' 0000', p: pct }], svc, books, week: [1, 1, 1, 1, 1, 1, 1], from, to, bF: '13:00', bT: '14:00', hOk: true, rates: [5, 5, 4, 5, 5], photo: '' };
     };
     s.team = solo ? [] : [mate('Бакыт', 50, [500, 300], '09:00', '20:00', ['10:00', '12:00', '15:00', '17:30'], ['Тимур', 'Эмир', 'Санжар', 'Азат', 'Белек']), mate('Нурсултан', 40, [400, 250], '10:00', '19:00', ['10:30', '14:15', '16:00', '18:00'], ['Самат', 'Исмаил', 'Женишбек', 'Айдар'])];
+    s.team.forEach((t, i) => t.tel = '0555 00 00 0' + (i + 1));
     return s;
   }
 
@@ -295,7 +310,7 @@
       const next = r.filter(b => !b.status && !past(b)).sort(byTime).slice(0, 3), prev = r.filter(done).sort(byTime).reverse();
       const mon = Core.addDays(t, -Core.weekday(t)), wk = WD.map((_, i) => prev.filter(b => b.date === Core.addDays(mon, i))), mx = Math.max(1, ...wk.map(pay)), td = Core.weekday(t), got = pay(wk.flat()), cnt = wk.flat().length;
       const fresh_ = selfs().filter(b => !b.seen).length, rs = (mateOn() || S).rates || [], rate = rs.length ? (rs.reduce((a, n) => a + n, 0) / rs.length).toFixed(1) : '', mt = mateOn();
-      const need = [!S.svc.some(s => s.on && s.price) && line('scis', 'Поставьте цены', 'Стрижка, борода и другое', 'svc'), !S.job && (!S.shop.name || !S.shop.addr) && line('pin', 'Название и адрес', 'Как называется ваш барбершоп и где он', 'shop'), !S.hOk && line('clock', 'Проверьте дни и часы', `Сейчас стоит ${hoursText()}`, 'hours')].filter(Boolean);
+      const need = [!S.svc.some(s => s.on && s.price) && line('scis', 'Поставьте цены', 'Стрижка, борода и другое', 'svc'), !S.job && (!S.shop.name || !S.shop.addr) && line('pin', 'Название и адрес', 'Как называется ваш барбершоп и где он', 'shop'), !S.hOk && line('clock', 'Проверьте дни и часы', `Сейчас стоит ${hoursText()}`, 'hours'), !S.acc.tel && line('tel', 'Ваш телефон', 'Чтобы клиент мог вам позвонить', 'me')].filter(Boolean);
       const ed = r.filter(b => b.date === t && done(b)), earn = pay(ed), full = ed.reduce((a, b) => a + (+b.price || 0), 0); // только готовые, без «не пришёл»
       const eT = mt ? `Вам, ${eff(ed, mt.log, mt.pct)}с ${som(full).replace(' сом', '')}` : S.job || who() === 'all' ? 'Ваши деньги сегодня' : team().length ? 'Вы подстригли сами' : 'Заработано сегодня';
       const stat = (i, n, t, d, sp, go) => `<button class="box stat" data-sheet="${go}">${ic(i)}<b>${n}</b>${diff(d)}<small>${t}</small>${spark(sp)}</button>`;
@@ -309,7 +324,7 @@ ${circles()}${mt ? onlySee() : `<button class="gold" data-sheet="add">${ic('calp
     },
     sched() {
       const n = now(); if (!W.day || W.day < n.date) W.day = n.date;
-      const mt = mateOn(), P = mt || S, all_ = who() === 'all' && !!team().length, on = P.week[Core.weekday(W.day)], L = (mt ? [...ofMate(mt), ...mt.books.filter(b => b.block)] : all_ ? [...real('all'), ...S.books.filter(b => b.block)] : S.books).filter(b => b.date === W.day).map(b => ({ ...b, k: b.block ? 'block' : 'b' }));
+      const mt = mateOn(), P = mt || S, all_ = who() === 'all' && !!team().length, on = works(P, W.day), L = (mt ? [...ofMate(mt), ...mt.books.filter(b => b.block)] : all_ ? [...real('all'), ...S.books.filter(b => b.block)] : S.books).filter(b => b.date === W.day).map(b => ({ ...b, k: b.block ? 'block' : 'b' }));
       if (on && !all_) { // свободные промежутки между записями
         if (P.bF && P.bT && !L.some(b => b.start < Core.toMin(P.bT) && b.end > Core.toMin(P.bF))) L.push({ k: 'lunch', start: Core.toMin(P.bF), end: Core.toMin(P.bT) });
         let c = Core.toMin(P.from); if (W.day === n.date) c = Math.max(c, Math.ceil(n.min / 15) * 15); const gaps = [];
@@ -317,13 +332,13 @@ ${circles()}${mt ? onlySee() : `<button class="gold" data-sheet="add">${ic('calp
         if (Core.toMin(P.to) - c >= 30) gaps.push([c, Core.toMin(P.to)]); gaps.forEach(([start, end]) => L.push({ k: 'free', start, end }));
       }
       L.sort((a, b) => a.start - b.start); const g = L.filter(b => b.k === 'b' && b.status !== 'noshow'), T = Core.toTime;
-      return `<div class="ph1"><h1>Расписание</h1>${mt ? `<span class="more2">${P.from}–${P.to}</span>` : '<button class="more" data-sheet="hours">Мои часы</button>'}</div><div class="nar sch">${circles()}<div class="days">${Array.from({ length: Core.DAYS_AHEAD }, (_, i) => Core.addDays(n.date, i)).map(d => { const c = real().filter(b => b.date === d && b.status !== 'noshow').length; return `<button data-day="${d}" aria-pressed="${d === W.day}">${d === n.date ? 'сегодня' : WD[Core.weekday(d)]}<b>${+d.slice(8)}</b>${c || (P.week[Core.weekday(d)] ? 'пусто' : 'вых.')}</button>`; }).join('')}</div>
-<div class="hd"><h2>${day(W.day)}</h2><span style="color:var(--mu)">${plural(g.length, 'запись', 'записи', 'записей')}, ${som(pay(g))}</span></div><div class="box list">${L.map(b => b.k === 'b' ? `<div class="rw ${inChair(b) ? 'sit' : done(b) || b.status ? 'past' : ''}"><time>${T(b.start)}</time><span><b>${esc(b.name)}</b><small>${esc(said(b.items))}, ${all_ && team().length ? (b.m ? 'к ' + esc(dat(b.m.name)) : 'к вам') : som(b.price).replace(' сом', '&nbsp;сом')}</small></span>${inChair(b) ? '<span class="stt">В кресле</span>' : b.status === 'noshow' ? '<span class="stt no">Не пришёл</span>' : done(b) ? `<span class="stt ok">${ic('chk')}Готово</span>` : ''}${b.m ? '<span class="nod"></span>' : `<button class="dots" data-b="${b.id}" aria-label="Действия: ${esc(b.name)}">${ic('dots')}</button>`}</div>` : b.k === 'free' ? mt ? `<div class="free"><time>${T(b.start)}</time><span>Свободно до ${T(b.end)}</span></div>` : `<button class="free" data-free="${b.start}"><time>${T(b.start)}</time><span>Свободно до ${T(b.end)}</span>${ic('plus')}</button>` : `<div class="rw hatch" style="min-height:50px"><time>${T(b.start)}</time><span style="color:var(--mu)">${b.k === 'lunch' ? 'Обед' : 'Закрыто'} до ${T(b.end)}</span>${b.k === 'block' && !mt ? `<button class="more" data-open="${b.id}">Открыть</button>` : ''}</div>`).join('') || `<p class="empty" style="border:0">${all_ ? 'Записей нет' : on ? 'На сегодня всё' : 'Выходной'}</p>`}</div>
+      return `<div class="ph1"><h1>Расписание</h1>${mt ? `<span class="more2">${P.from}–${P.to}</span>` : '<button class="more" data-sheet="hours">Мои часы</button>'}</div><div class="nar sch">${circles()}<div class="days">${Array.from({ length: Core.DAYS_AHEAD }, (_, i) => Core.addDays(n.date, i)).map(d => { const c = real().filter(b => b.date === d && b.status !== 'noshow').length; return `<button data-day="${d}" aria-pressed="${d === W.day}">${d === n.date ? 'сегодня' : WD[Core.weekday(d)]}<b>${+d.slice(8)}</b>${c || (works(P, d) ? 'пусто' : 'вых.')}</button>`; }).join('')}</div>
+<div class="hd"><h2>${day(W.day)}</h2><span style="color:var(--mu)">${plural(g.length, 'запись', 'записи', 'записей')}, ${som(pay(g))}</span></div>${!mt && (S.off || []).includes(W.day) ? offBox() : ''}<div class="box list">${L.map(b => b.k === 'b' ? `<div class="rw ${inChair(b) ? 'sit' : done(b) || b.status ? 'past' : ''}"><time>${T(b.start)}</time><span><b>${esc(b.name)}</b><small>${esc(said(b.items))}, ${all_ && team().length ? (b.m ? 'к ' + esc(dat(b.m.name)) : 'к вам') : som(b.price).replace(' сом', '&nbsp;сом')}</small></span>${inChair(b) ? '<span class="stt">В кресле</span>' : b.status === 'noshow' ? '<span class="stt no">Не пришёл</span>' : done(b) ? `<span class="stt ok">${ic('chk')}Готово</span>` : ''}${b.m ? '<span class="nod"></span>' : `<button class="dots" data-b="${b.id}" aria-label="Действия: ${esc(b.name)}">${ic('dots')}</button>`}</div>` : b.k === 'free' ? mt ? `<div class="free"><time>${T(b.start)}</time><span>Свободно до ${T(b.end)}</span></div>` : `<button class="free" data-free="${b.start}"><time>${T(b.start)}</time><span>Свободно до ${T(b.end)}</span>${ic('plus')}</button>` : `<div class="rw hatch" style="min-height:50px"><time>${T(b.start)}</time><span style="color:var(--mu)">${b.k === 'lunch' ? 'Обед' : 'Закрыто'} до ${T(b.end)}</span>${b.k === 'block' && !mt ? `<button class="more" data-open="${b.id}">Открыть</button>` : ''}</div>`).join('') || `<p class="empty" style="border:0">${all_ ? 'Записей нет' : on ? 'На сегодня всё' : 'Выходной'}</p>`}</div>
 ${mt ? onlySee() : `<div class="bt2"><button class="ln" data-sheet="block">${ic('lock')}Закрыть время</button><button class="gold" data-sheet="add">${ic('plus')}Записать</button></div>`}</div>`;
     },
     settings() {
       const p = said(S.svc.filter(s => s.on && s.price).map(s => s.name));
-      return `<div class="ph1"><h1>Настройки</h1></div><div class="nar"><div class="box me">${ava(S.acc.name, S.photo)}<div><b>${esc(S.acc.name)}</b><small>${esc(S.acc.mail)}</small><label><input type="file" id="ph" accept="image/*">${S.photo ? 'Поменять фото' : 'Поставить фото'}</label></div></div><div class="opts"><div class="box list">${line('scis', 'Услуги и цены', p || 'Ещё не указаны', 'svc')}${line('clock', 'Дни и часы', hoursText(), 'hours')}${S.job ? line('team', 'Где работаю', `${S.shop.name}, ${S.job.boss} берёт ${S.job.pct}%`, 'job') : line('pin', 'Название и адрес', S.shop.addr || S.shop.name || 'Ещё не указаны', 'shop') + line('team', 'Сотрудники', teamText(), 'staff')}${S.invite ? line('bell', 'Приглашение', `${S.invite.boss} зовёт вас в ${S.invite.shop.name}`, 'invite') : ''}</div><h3>Для клиентов</h3><div class="box list">${line('qr', 'Мой QR-код', 'Клиенты записываются по нему', 'ready')}</div><h3>Приложение</h3><div class="box list">${line('brush', 'Оформление', `${MODES.find(m => m[0] === L.mode)[2]}, ${ACC.find(a => a[0] === L.ac)[1].toLowerCase()}`, 'look')}${S.job ? '' : line('card', 'Подписка', freeTxt(), 'sub')}</div></div><button class="ln" id="out">${ic('out')}Выйти</button></div>`;
+      return `<div class="ph1"><h1>Настройки</h1></div><div class="nar"><div class="box me">${ava(S.acc.name, S.photo)}<div><b>${esc(S.acc.name)}</b><small>${esc(S.acc.mail)}</small>${S.acc.tel ? `<small>${esc(S.acc.tel)}</small>` : ''}<label><input type="file" id="ph" accept="image/*">${S.photo ? 'Поменять фото' : 'Поставить фото'}</label></div><button type="button" class="pn2" data-sheet="me" aria-label="Изменить имя и телефон">${ic('pen')}</button></div><div class="opts"><div class="box list">${line('scis', 'Услуги и цены', p || 'Ещё не указаны', 'svc')}${line('clock', 'Дни и часы', hoursText(), 'hours')}${S.job ? line('team', 'Где работаю', `${S.shop.name}, ${S.job.boss} берёт ${S.job.pct}%`, 'job') : line('pin', 'Название и адрес', S.shop.addr || S.shop.name || 'Ещё не указаны', 'shop') + line('team', 'Сотрудники', teamText(), 'staff')}${S.invite ? line('bell', 'Приглашение', `${S.invite.boss} зовёт вас в ${S.invite.shop.name}`, 'invite') : ''}</div><h3>Для клиентов</h3><div class="box list">${line('qr', 'Мой QR-код', 'Клиенты записываются по нему', 'ready')}</div><h3>Приложение</h3><div class="box list">${line('brush', 'Оформление', `${MODES.find(m => m[0] === L.mode)[2]}, ${ACC.find(a => a[0] === L.ac)[1].toLowerCase()}`, 'look')}${S.job ? '' : line('card', 'Подписка', freeTxt(), 'sub')}${line('hlp', 'Помощь', 'Напишите или позвоните нам', 'help')}</div></div><button class="ln" id="out">${ic('out')}Выйти</button></div>`;
     }
   };
   function hoursText() { const d = S.week.map((v, i) => v ? i : -1).filter(i => i >= 0); return (d.length === 7 ? 'Каждый день' : d.length > 2 && d[d.length - 1] - d[0] === d.length - 1 ? `${WD[d[0]]}–${WD[d[d.length - 1]]}` : d.map(i => WD[i]).join(', ')) + `, ${S.from}–${S.to}`; }
@@ -369,7 +384,7 @@ ${mt ? onlySee() : `<div class="bt2"><button class="ln" data-sheet="block">${ic(
 
   /* окна снизу */
   const A = { ids: [], date: '', start: null, kd: '' };
-  const HEAD = { way: 'Как доехать', svc: 'Услуги и цены', hours: 'Дни и часы', shop: 'Название и адрес', ready: 'Мой QR-код', add: 'Записать клиента', block: 'Закрыть время', news: 'Новые записи', sub: 'Подписка', look: 'Оформление', rate: 'Рейтинг', share: 'Поделиться', staff: 'Сотрудники', mate: 'Новый сотрудник', send: 'Отправьте ссылку', job: 'Где работаю', move: 'Предупредите клиентов', insta: 'Ссылка в Instagram', tOn: 'Сегодня записано', tDone: 'Сделано сегодня', tEarn: 'Заработано сегодня' };
+  const HEAD = { me: 'Имя и телефон', help: 'Помощь', way: 'Как доехать', svc: 'Услуги и цены', hours: 'Дни и часы', shop: 'Название и адрес', ready: 'Мой QR-код', add: 'Записать клиента', block: 'Закрыть время', news: 'Новые записи', sub: 'Подписка', look: 'Оформление', rate: 'Рейтинг', share: 'Поделиться', staff: 'Сотрудники', mate: 'Новый сотрудник', send: 'Отправьте ссылку', job: 'Где работаю', move: 'Предупредите клиентов', insta: 'Ссылка в Instagram', tOn: 'Сегодня записано', tDone: 'Сделано сегодня', tEarn: 'Заработано сегодня' };
   const close = () => { $('dlg').close(); view = $('cl').hidden ? 'work' : 'cl'; };
   function sheet(id, html, title) {
     document.querySelectorAll('#dlg .sh').forEach(e => e.hidden = true);
@@ -381,7 +396,7 @@ ${mt ? onlySee() : `<div class="bt2"><button class="ln" data-sheet="block">${ic(
   const strip = (cur, f) => Array.from({ length: Core.DAYS_AHEAD }, (_, i) => Core.addDays(now().date, i)).map(d => `<button type="button" data-d="${d}" aria-pressed="${d === cur}" ${f && !f(d) ? 'disabled' : ''}>${d === now().date ? 'сегодня' : WD[Core.weekday(d)]}<b>${+d.slice(8)}</b>${MON[+d.slice(5, 7) - 1].slice(0, 3)}</button>`).join('');
   const aSvc = () => S.svc.filter(s => A.ids.includes(s.id));
   // барбер может записать и того, кто уже пришёл: время с ближайшего получаса
-  const aSlots = d => { const n = now(); return Core.freeSlots({ ...cfg(S), step: 15 }, busy(S), d, sum(aSvc(), 'dur') || 30, { date: n.date, min: n.min - 45 }); };
+  const aSlots = d => { const n = now(); return Core.freeSlots({ ...cfg(S), step: 15 }, busy(S).filter(b => b !== A.mv), d, A.mv ? A.mv.end - A.mv.start : sum(aSvc(), 'dur') || 30, { date: n.date, min: n.min - 45 }); };
   /* барабан дня и времени, как в айфоне: крутится пальцем, колесом или стрелками, занятого времени в нём нет */
   const ROW = 38, at = c => Math.max(0, Math.min(c.children.length - 1, Math.round(c.scrollTop / ROW)));
   const shade = c => { const k = at(c); [...c.children].forEach((e, i) => { e.dataset.k = Math.min(3, Math.abs(i - k)); e.setAttribute('aria-selected', i === k); }); if (c.children[k]?.id) c.setAttribute('aria-activedescendant', c.children[k].id); };
@@ -389,7 +404,7 @@ ${mt ? onlySee() : `<div class="bt2"><button class="ln" data-sheet="block">${ic(
   function hours_() { // свободное время выбранного дня; если прежнее не подходит, берём ближайшее
     const f = aSlots(A.date), n = now(), want = A.start ?? (A.date === n.date ? n.min : 0);
     A.start = f.includes(A.start) ? A.start : f.find(m => m >= want) ?? f[f.length - 1] ?? null;
-    $('aT').innerHTML = f.map(m => `<div role="option" id="t${m}" data-v="${m}">${Core.toTime(m)}</div>`).join('') || `<div class="off">${S.week[Core.weekday(A.date)] ? 'нет мест' : 'выходной'}</div>`;
+    $('aT').innerHTML = f.map(m => `<div role="option" id="t${m}" data-v="${m}">${Core.toTime(m)}</div>`).join('') || `<div class="off">${works(S, A.date) ? 'нет мест' : 'выходной'}</div>`;
     A.start == null ? ($('aT').scrollTop = 0, shade($('aT'))) : spin($('aT'), A.start);
   }
   function settle(c) { // барабан остановился: запоминаем, что под полоской
@@ -476,10 +491,10 @@ ${mt ? onlySee() : `<div class="bt2"><button class="ln" data-sheet="block">${ic(
   const sendTo = t => { const u = `${BASE}?i=${t.code}`, e = encodeURIComponent, x = `${S.acc.name || 'Барбер'} приглашает вас работать в ${S.shop.name || 'барбершопе'}. Откройте ссылку:`;
     sheet('send', `<div class="stf" data-back="staff"><p class="p" style="text-align:center">${esc(t.name)} откроет ссылку и согласится</p><div class="apps"><a href="https://wa.me/?text=${e(x)}%0A${e(u)}" target="_blank" rel="noopener"><i style="background:#25a65a">${ic('wa')}</i>WhatsApp</a><a href="https://t.me/share/url?url=${e(u)}&text=${e(x)}" target="_blank" rel="noopener"><i style="background:#2f9fdc">${ic('tg')}</i>Telegram</a></div>${linkRow(u)}<p class="hint">Ссылка только для него, работает 3 дня</p>${S.demo ? `<button type="button" class="txt2" data-eye="${t.id}">Пример: открыть, как ${esc(t.name)}</button>` : ''}</div>`, `Отправьте ${dat(t.name)}`); };
   // в примере можно посмотреть приложение глазами сотрудника: хозяин ждёт в S.back
-  const eyeIn = t => { const back = S, { svc, books, week, from, to, bF, bT, rates, photo, log, hOk } = t, ok = t.state === 'ok';
-    S = { ...fresh(), v: 2, demo: back.demo, in: true, acc: { name: t.name, tel: '', mail: slug({ shop: {}, acc: { name: t.name } }) + '@gmail.com' }, svc, books, week, from, to, bF, bT, rates, photo, log, hOk: !!hOk, shop: ok ? { ...back.shop } : { name: '', addr: '', mark: '' }, job: ok ? { boss: back.acc.name, pct: t.pct, next: t.next || 0 } : null, invite: ok ? null : { boss: back.acc.name, shop: { ...back.shop }, pct: t.pct }, eye: t.id, back };
+  const eyeIn = t => { const back = S, { svc, books, week, from, to, bF, bT, rates, photo, log, hOk, off, tel, slug: sl } = t, ok = t.state === 'ok';
+    S = { ...fresh(), v: 2, demo: back.demo, in: true, off, slug: sl, acc: { name: t.name, tel: tel || '', mail: slug({ shop: {}, acc: { name: t.name } }) + '@gmail.com' }, svc, books, week, from, to, bF, bT, rates, photo, log, hOk: !!hOk, shop: ok ? { ...back.shop } : { name: '', addr: '', mark: '' }, job: ok ? { boss: back.acc.name, pct: t.pct, next: t.next || 0 } : null, invite: ok ? null : { boss: back.acc.name, shop: { ...back.shop }, pct: t.pct }, eye: t.id, back };
     save(); if ($('dlg').open) close(); W.who = ''; W.seen = false; work('home'); };
-  const eyeOut = () => { const back = S.back, t = back.team.find(t => t.id === S.eye); if (t) for (const k of ['svc', 'books', 'week', 'from', 'to', 'bF', 'bT', 'rates', 'photo', 'log', 'hOk']) t[k] = S[k]; S = back; save(); W.seen = true; work('home'); };
+  const eyeOut = () => { const back = S.back, t = back.team.find(t => t.id === S.eye); if (t) for (const k of ['svc', 'books', 'week', 'from', 'to', 'bF', 'bT', 'rates', 'photo', 'log', 'hOk', 'off', 'slug']) t[k] = S[k]; if (t) { t.name = S.acc.name; t.tel = S.acc.tel; } S = back; save(); W.seen = true; work('home'); };
   const boss = f => { const t = S.back?.team.find(t => t.id === S.eye); if (t) f(t); }; // отметить ответ у главного
   const join = () => { const v = S.invite, L = own().filter(b => !b.status && !past(b) && !inChair(b)), had = !!S.shop.name;
     if (had) { S.slug = slug(S); S.paused = { shop: S.shop, plan: S.plan, left: left() }; }
@@ -532,25 +547,47 @@ ${mt ? onlySee() : `<div class="bt2"><button class="ln" data-sheet="block">${ic(
     asking(f => `<div class="rcp tkt"><div class="pap"><span class="lg2">${ic('scis')}</span><h3>${esc(s.name)}</h3><p>${mins(s.dur)}${s.price ? ', ' + som(s.price) : ''}</p>${f}</div><div class="zz"></div></div>`, 'Удалить эту услугу?', 'Да, удалить услугу', () => { S.svc = S.svc.filter(x => x !== s); toList(); });
   };
   draw.add = () => {
+    const m = A.mv; $('add').classList.toggle('mving', !!m); $('aM').innerHTML = m ? `<b>${esc(m.name)}</b><small>${esc(said(m.items))}, ${day(m.date).toLowerCase()} в ${Core.toTime(m.start)}</small>` : ''; $('add').querySelector('.go').textContent = m ? 'Перенести' : 'Записать';
     $('aS').innerHTML = S.svc.filter(s => s.on && s.price).map(s => `<button type="button" class="pick" data-id="${esc(s.id)}"><span class="ck" aria-pressed="${A.ids.includes(s.id)}"></span><span><b>${esc(s.name)}</b><small>${+s.dur} минут</small></span><em>${som(s.price)}</em></button>`).join('');
     const free = d => aSlots(d).length, ds = Array.from({ length: Core.DAYS_AHEAD }, (_, i) => Core.addDays(now().date, i)); if (!A.date || !free(A.date)) A.date = ds.find(free) || ds[0];
     const html = ds.map(d => `<div role="option" id="d${d}" data-v="${d}" class="${free(d) ? '' : 'off'}">${d === ds[0] ? 'Сегодня' : d === ds[1] ? 'Завтра' : `${WD[Core.weekday(d)][0].toUpperCase() + WD[Core.weekday(d)].slice(1)}, ${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]}`}</div>`).join('');
     if ($('aD').innerHTML !== html) $('aD').innerHTML = html;
     hours_(); spin($('aD'), A.date);
   };
-  draw.block = () => { A.kd = A.kd || now().date; $('kD').innerHTML = strip(A.kd); };
-  const openAdd = (date, start, c) => { if (!S.svc.some(s => s.on && s.price)) { sheet('svc'); return err('Сначала поставьте цены, потом можно записывать'); } const f = S.svc.find(s => s.on && s.price); Object.assign(A, { ids: [f.id], date: date || '', start: start ?? null }); $('aName').value = c ? c.name : ''; $('aTel').value = c && c.tel || ''; sheet('add'); };
+  draw.block = () => {
+    const x = $('kD').scrollLeft, t = now().date; $('kM').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === A.km)); $('kH').hidden = A.km === 'd'; $('kS').hidden = A.km !== 'd';
+    if (A.km !== 'd') { A.kd = A.kd || t; if (A.kd > Core.addDays(t, Core.DAYS_AHEAD - 1)) A.kd = t; $('kD').innerHTML = strip(A.kd); $('kD').scrollLeft = x; $('block').querySelector('.go').textContent = 'Закрыть время'; return; }
+    $('kD').innerHTML = Array.from({ length: 60 }, (_, i) => Core.addDays(t, i)).map(d => `<button type="button" data-d="${d}" aria-pressed="${!!A.k1 && d >= A.k1 && d <= A.k2}" ${(S.off || []).includes(d) ? 'class="isoff"' : ''}>${d === t ? 'сегодня' : WD[Core.weekday(d)]}<b>${+d.slice(8)}</b>${MON[+d.slice(5, 7) - 1].slice(0, 3)}</button>`).join(''); $('kD').scrollLeft = x;
+    const n = A.k1 ? Math.round((new Date(A.k2) - new Date(A.k1)) / 864e5) + 1 : 0; $('kS').innerHTML = n ? `<b>${span_(A.k1, A.k2)}</b>${n === 1 ? 'Для отпуска нажмите ещё и последний день' : plural(n, 'день', 'дня', 'дней') + ', клиенты не смогут записаться'}` : '<b>Нажмите день</b>Для отпуска нажмите первый и последний';
+    $('block').querySelector('.go').textContent = n > 1 ? `Закрыть ${plural(n, 'день', 'дня', 'дней')}` : 'Закрыть день';
+  };
+  $('kM').onclick = e => { const b = e.target.closest('button'); if (!b) return; A.km = b.dataset.m; if (A.km === 'd') A.k1 = A.k2 = ''; else A.kd = A.k1 || A.kd; $('kD').scrollLeft = 0; draw.block(); $('kD').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); err(''); };
+  function closeDays() {
+    if (!A.k1) return err('Нажмите день'); const D = []; for (let d = A.k1; d <= A.k2; d = Core.addDays(d, 1)) D.push(d);
+    const n = now(), old = S.off || [], L = own().filter(x => D.includes(x.date) && !old.includes(x.date) && x.status !== 'noshow' && !done(x) && !inChair(x) && (x.date > n.date || x.start > n.min));
+    S.off = [...new Set([...old.filter(d => d >= n.date), ...D])].sort(); save(); W.day = A.k1 > Core.addDays(n.date, Core.DAYS_AHEAD - 1) ? W.day : A.k1; saved(D.length > 1 ? `Закрыто: ${span_(A.k1, A.k2)}` : 'День закрыт');
+    if (L.length) sheet('move', `<div class="stf"><p class="p">${D.length > 1 ? 'Дни закрыты' : 'День закрыт'}. Но ${L.length > 1 ? 'эти люди уже записаны' : 'этот человек уже записан'} на это время. Позвоните и договоритесь</p>${calls(L)}</div>`);
+  }
+  const openAdd = (date, start, c) => { if (!S.svc.some(s => s.on && s.price)) { sheet('svc'); return err('Сначала поставьте цены, потом можно записывать'); } const f = S.svc.find(s => s.on && s.price); Object.assign(A, { mv: null, ids: [f.id], date: date || '', start: start ?? null }); $('aName').value = c ? c.name : ''; $('aTel').value = c && c.tel || ''; sheet('add'); };
+  const openMove = b => { Object.assign(A, { mv: b, ids: [], date: b.date, start: b.start }); sheet('add', null, 'Перенести запись'); };
   $('aS').onclick = e => { const b = e.target.closest('.pick'); if (!b) return; const id = b.dataset.id; A.ids = A.ids.includes(id) ? A.ids.filter(x => x !== id) : [...A.ids, id]; draw.add(); err(''); };
-  $('kD').onclick = e => { const b = e.target.closest('button'); if (b) { A.kd = b.dataset.d; draw.block(); } };
+  $('kD').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset.d; if (A.km !== 'd') A.kd = d; else if (!A.k1 || A.k1 !== A.k2 || d < A.k1) A.k1 = A.k2 = d; else A.k2 = d; err(''); draw.block(); };
   on('add', () => {
     settle($('aD')); settle($('aT')); // нажали, пока барабан ещё крутится
-    if (!A.ids.length) return err('Выберите услугу'); if (A.start == null) return err('В этот день нет свободного времени. Выберите другой');
+    if (!A.mv && !A.ids.length) return err('Выберите услугу'); if (A.start == null) return err('В этот день нет свободного времени. Выберите другой');
+    if (A.mv) {
+      const b = A.mv; if (!aSlots(A.date).includes(A.start)) { draw.add(); return err('Это время уже занято. Выберите другое'); }
+      if (b.date === A.date && b.start === A.start) return err('Это то же самое время. Выберите другое');
+      const len = b.end - b.start; Object.assign(b, { was: { date: b.date, start: b.start }, date: A.date, start: A.start, end: A.start + len }); save(); saved('Запись перенесена');
+      if (b.tel) sheet('move', `<div class="stf"><p class="p">Запись перенесена. Позвоните и скажите новое время</p>${calls([b])}</div>`, 'Предупредите клиента'); return;
+    }
     if (!check(['aName', v => v.trim().length > 1, 'Напишите имя клиента'], ['aTel', v => !v.trim() || phone(v), 'Проверьте номер телефона'])) return;
     if (!aSlots(A.date).includes(A.start)) { draw.add(); return err('Это время уже занято. Выберите другое'); }
     S.books.push({ id: uid(), date: A.date, start: A.start, end: A.start + sum(aSvc(), 'dur'), name: $('aName').value.trim(), tel: $('aTel').value.trim(), items: aSvc().map(s => s.name), price: sum(aSvc(), 'price'), seen: true });
     save(); saved(`${$('aName').value.trim()}: ${day(A.date).toLowerCase()} в ${Core.toTime(A.start)}`);
   });
   on('block', () => {
+    if (A.km === 'd') return closeDays();
     const f = $('kF').value, t = $('kT').value; if (!f || !t || t <= f) return err('Конец должен быть позже начала');
     const a = Core.toMin(f), b = Core.toMin(t), x = busy(S).find(r => r.date === A.kd && a < r.end && b > r.start); if (x) return err(x.block ? 'Это время уже закрыто' : `В это время записан ${x.name}, ${Core.toTime(x.start)}`);
     S.books.push({ id: uid(), block: true, date: A.kd, start: a, end: b, name: 'Закрыто', items: [], price: 0 }); save(); W.day = A.kd; saved('Время закрыто');
@@ -574,6 +611,7 @@ ${b.m ? '' : `<button class="go" data-again="${b.id}">Записать снов�
     if (inChair(b)) L.push(`<button class="go" data-st="done" ${id}>Готово</button>`);
     if (done(b) || no) L.push(`<button class="go" data-again="${b.id}">Записать снова</button>`);
     if (b.tel) L.push(`<a class="go${L.length ? ' sec' : ''}" href="tel:${esc(b.tel.replace(/[^\d+]/g, ''))}">${ic('tel')}Позвонить</a>`);
+    if (wait && !no) L.push(`<button class="go${b.tel ? ' sec' : ''}" data-mv="${b.id}">${ic('mv')}Перенести</button>`);
     if (no) L.push(`<button class="txt" data-st="" ${id}>Вернуть запись</button>`);
     else if (!wait) L.push(`<button class="txt" data-st="noshow" ${id}>Не пришёл</button>`);
     if (!done(b) && !no) L.push(`<button class="txt" data-st="del" ${id}>Отменить запись</button>`);
@@ -610,7 +648,7 @@ ${b.m ? '' : `<button class="go" data-again="${b.id}">Записать снов�
     W.list = 'news';
     const l = selfs().sort((a, b) => (b.at || 0) - (a.at || 0) || byTime(a, b));
     const when = d => { const n = now().date; return d === n || d === Core.addDays(n, 1) ? day(d) : `${WD[Core.weekday(d)]}, ${+d.slice(8)} ${MON[+d.slice(5, 7) - 1].slice(0, 3)}`; };
-    sheet('news', `<div class="nw">${l.map(b => `<button class="tn${b.seen ? ' old' : ''}" data-b="${b.id}"><span class="l"><b>${Core.toTime(b.start)}</b>${when(b.date)}</span><span class="r"><b>${esc(b.name)}</b>${esc(said(b.items))}<small>${ago(b.at)}</small></span>${b.seen ? '' : '<u>Новая</u>'}</button>`).join('') || `<div class="rcp tkt"><div class="pap"><span class="lg2">${ic('bell')}</span><h3>Новых записей пока нет</h3><p>Когда клиент запишется сам, на&nbsp;колокольчике появится цифра</p></div><div class="zz"></div></div>`}</div>`);
+    sheet('news', `<div class="nw">${l.map(b => `<button class="tn${b.seen ? ' old' : ''}" data-b="${b.id}"><span class="l"><b>${Core.toTime(b.start)}</b>${when(b.date)}</span><span class="r"><b>${esc(b.name)}</b>${esc(said(b.items))}<small>${b.was ? `было ${when(b.was.date).toLowerCase()} в ${Core.toTime(b.was.start)}` : ago(b.at)}</small></span>${b.seen ? '' : `<u>${b.was ? 'Перенос' : 'Новая'}</u>`}</button>`).join('') || `<div class="rcp tkt"><div class="pap"><span class="lg2">${ic('bell')}</span><h3>Новых записей пока нет</h3><p>Когда клиент запишется сам, на&nbsp;колокольчике появится цифра</p></div><div class="zz"></div></div>`}</div>`);
     own().forEach(b => b.seen = true); save(); work(W.tab, false); view = 'any';
   };
   // тарифы: кнопка, цена в месяц, кому подходит
@@ -625,16 +663,18 @@ ${b.m ? '' : `<button class="go" data-again="${b.id}">Записать снов�
 <div class="big2" aria-live="polite"><div class="ppl" aria-hidden="true">${`<i class="me2">${man}</i>` + `<i>${man}</i>`.repeat(Math.min(n, 4) - 1)}${n > 4 ? '<i class="inf"><svg class="i" viewBox="0 0 24 24"><path d="M12 12c-2-3-3.600-4.200-5.500-4.200a4.200 4.200 0 0 0 0 8.400C8.400 16.200 10 15 12 12s3.600-4.200 5.500-4.200a4.200 4.200 0 0 1 0 8.400C15.600 16.200 14 15 12 12z"/></svg></i>' : ''}</div><strong>${som(pr).replace(' сом', '')}<em>сом в месяц</em></strong><p>${who}</p></div>
 <ul>${li('Расписание, статистика и история')}${li('Ваш QR-код и ссылка')}${n > 1 ? li('У каждого своё расписание') + li('Видно, кто сколько заработал') : li('Услуги и цены меняете сами')}</ul>
 ${W.need ? '<p class="nd">Чтобы добавить ещё одного сотрудника, нужен этот тариф</p>' : ''}<button type="button" class="go${k === S.plan ? ' got' : ''}" data-take="${k}" ${n < crew() ? 'disabled' : ''}>${n < crew() ? `Мало: вас уже ${crew()}` : k === S.plan ? ic('chk') + 'Это ваш тариф' : 'Выбрать'}</button><p class="hint">${left() > 0 ? 'Первые 15 дней бесплатно, потом платно' : 'Оплату скоро включим, пока можно пользоваться'}</p></div>`; };
+  const HELP = '0551 18 81 81'; // номер MIFCODE для барберов
   const open2 = id => {
     if (id !== 'sub') W.need = false; W.peek = '';
     if (id === 'staff') return staff(); if (id === 'job') return job(); if (id === 'invite') { close(); return inviteAsk(); }
     if (/^t(On|Done|Earn)$/.test(id)) return today(id);
     if (id === 'add') return openAdd(W.tab === 'sched' ? W.day : '');
-    if (id === 'block') { A.kd = W.tab === 'sched' ? W.day : ''; $('kF').value = $('kT').value = ''; }
+    if (id === 'block') { A.kd = W.tab === 'sched' ? W.day : ''; $('kF').value = $('kT').value = ''; A.km = 'h'; A.k1 = A.k2 = ''; $('kD').scrollLeft = 0; }
     if (id === 'look') return sheet(id, lookHtml());
     if (id === 'rate') return sheet(id, `<p class="p">Здесь появятся оценки ваших клиентов. После стрижки клиент сможет поставить от 1 до 5 звёзд и написать пару слов.</p><p class="p" style="margin-top:10px;padding-bottom:8px">${S.demo ? 'Сейчас оценки ещё не работают. Число на карточке стоит для примера.' : 'Сейчас оценки ещё не работают, мы их готовим.'}</p>`);
     if (id === 'sub') { if (!W.need) W.plan = S.plan ?? 0; return sheet(id, subHtml()); }
     if (id === 'news') return news();
+    if (id === 'help') return sheet('help', `<div class="stf"><p class="p wya">Есть вопрос или что-то не работает? Мы поможем</p><div class="crd"><a class="wy" href="https://wa.me/996${HELP.replace(/\D/g, '').slice(1)}" target="_blank" rel="noopener"><i>${ic('hlp')}</i><span><b>Написать в WhatsApp</b><small>Можно отправить фото экрана</small></span>${ic('go')}</a><a class="wy" href="tel:${HELP.replace(/\D/g, '')}"><i>${ic('tel')}</i><span><b>Позвонить</b><small>${HELP}</small></span>${ic('go')}</a></div></div>`);
     sheet(id);
   };
   $('dX').onclick = () => { const b = { one: 'svc', mate: 'staff' }[view] || view === 'any' && ($('any').querySelector('[data-back]')?.dataset.back || $('any').querySelector('.shr') && 'ready'); b ? open2(b) : close(); }; // из вложенного окна возвращаемся на шаг назад
@@ -650,6 +690,7 @@ ${W.need ? '<p class="nd">Чтобы добавить ещё одного сот
     if (b = q('data-col')) { const k = +b.dataset.col; W.st.k = W.st.k === k ? -1 : k; return work('stats', false); }
     if (b = q('data-more')) { W.days += 14; return work('hist', false); }
     if (b = q('data-chk')) return check_(find(b.dataset.chk));
+    if (b = q('data-unoff')) { const r = b.dataset.unoff === 'all' ? offRun(W.day) : [W.day]; S.off = S.off.filter(d => !r.includes(d)); save(); work('sched', false); return toast(r.length > 1 ? 'Дни снова открыты' : 'День снова открыт'); }
     if (b = q('data-day')) { W.day = b.dataset.day; return work('sched', false); }
     if (b = q('data-free')) return openAdd(W.day, +b.dataset.free);
     if (b = q('data-open')) { S.books = S.books.filter(x => x.id !== b.dataset.open); save(); work('sched', false); return toast('Время снова открыто'); }
@@ -663,6 +704,7 @@ ${W.need ? '<p class="nd">Чтобы добавить ещё одного сот
     if (b = q('data-mate')) return openMate(S.team.find(t => t.id === b.dataset.mate));
     if (b = q('data-send')) return sendTo(S.team.find(t => t.id === b.dataset.send));
     if (b = q('data-leave')) return asking(f => tick(`Уйти из ${S.shop.name}?`, `<p>${S.paused ? `Ваш ${esc(S.paused.shop.name)} снова откроется, всё будет как раньше` : 'Записи и заработок останутся у вас'}</p>${f}`), '', 'Да, уйти', leave);
+    if (b = q('data-mv')) return openMove(S.books.find(x => x.id === b.dataset.mv));
     if (b = q('data-again')) { return openAdd('', null, S.books.find(x => x.id === b.dataset.again)); }
     if (b = q('data-st')) {
       const x = S.books.find(x => x.id === b.dataset.id), st = b.dataset.st;
