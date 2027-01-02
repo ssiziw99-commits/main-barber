@@ -27,44 +27,26 @@
   const SCR = {
     role: () => ['Кто вы?', 'Выберите, чтобы продолжить'],
     login: () => ['Добро пожаловать!', 'Вход и регистрация одной кнопкой', 'role'],
-    find: () => ['К кому записаться?', 'Регистрация не нужна', 'role'],
-    b1: () => [shop.shop.name, [shop.shop.addr, shop.shop.mark].filter(Boolean).join(', '), 'find'],
-    b2: () => ['Когда вам удобно?', `${picked().map(s => s.name).join(', ')}: ${sum(picked(), 'price')} сом`, 'b1'],
-    b3: () => ['Осталось чуть-чуть', 'Кого записать?', 'b2'],
-    b4: () => ['Вы записаны!', 'Ждём вас. Если не сможете прийти, отмените запись']
+    find: () => ['К кому записаться?', 'Регистрация не нужна', 'role']
   };
-  const DEEP = ['b1', 'b2', 'b3', 'b4'];
   const draw = {
-    shop() { $('sName').value = S.shop.name; $('sAddr').value = S.shop.addr; $('sMark').value = S.shop.mark; },
+    shop() { $('sName').value = S.shop.name; $('sAddr').value = S.shop.addr; $('sMark').value = S.shop.mark; C.geo = S.shop.geo || null; geoT(); },
     svc() { // прайс-лист: нажал на услугу, открылись цена и время
       $('svs').innerHTML = `<div class="rcp tkt"><div class="pap"><span class="lg2">${ic('scis')}</span><h3>${esc(S.shop.name || 'Прайс-лист')}</h3><hr>${S.svc.map(s => `<button type="button" class="sr ${s.on ? '' : 'off'}" data-id="${esc(s.id)}" aria-label="Изменить: ${esc(s.name)}"><span><b>${esc(s.name)}</b><small>${s.on ? mins(s.dur) : 'клиенты не видят'}</small></span>${s.price ? `<strong>${som(s.price).replace(' сом', '&nbsp;сом')}</strong>` : '<em>цена?</em>'}<i>${ic('pen')}</i></button>`).join('')}</div><div class="zz"></div></div>`;
     },
     hours() {
       $('dw').innerHTML = WD.map((d, i) => `<button type="button" data-d="${i}" aria-pressed="${!!S.week[i]}">${d}</button>`).join('');
       $('hF').value = S.from; $('hT2').value = S.to; $('hB').value = S.bF; $('hE').value = S.bT;
-    },
-    b1() { $('pk').innerHTML = shop.svc.filter(s => s.on && s.price).map(s => `<button type="button" class="pick" data-id="${esc(s.id)}"><span class="ck" aria-pressed="${B.ids.includes(s.id)}"></span><span><b>${esc(s.name)}</b><small>${+s.dur} минут</small></span><em>${+s.price} сом</em></button>`).join(''); },
-    b2() {
-      const list = Array.from({ length: Core.DAYS_AHEAD }, (_, i) => Core.addDays(now().date, i)).map(d => [d, slots(d)]);
-      if (!list.some(([d, f]) => d === B.date && f.length)) { B.date = (list.find(([, f]) => f.length) || [''])[0]; B.start = null; }
-      const f = (list.find(([d]) => d === B.date) || [0, []])[1]; if (!f.includes(B.start)) B.start = null;
-      const x = $('days').scrollLeft;
-      $('days').innerHTML = list.map(([d, f]) => `<button type="button" data-d="${d}" aria-pressed="${d === B.date}" ${f.length ? '' : 'disabled'}>${d === now().date ? 'сегодня' : WD[Core.weekday(d)]}<b>${+d.slice(8)}</b>${f.length ? MON[+d.slice(5, 7) - 1].slice(0, 3) : shop.week[Core.weekday(d)] ? 'занято' : 'вых.'}</button>`).join('');
-      $('days').scrollLeft = x;
-      $('times').innerHTML = f.map(m => `<button type="button" data-m="${m}" aria-pressed="${m === B.start}">${Core.toTime(m)}</button>`).join('') || '<p class="hint">Свободного времени нет. Выберите меньше услуг</p>';
-    },
-    b3() { $('bSum').innerHTML = ticket(B.date, B.start, picked()); },
-    b4() { $('okSum').innerHTML = ticket(B.last.date, B.last.start, picked()); $('cancel').textContent = 'Отменить запись'; delete $('cancel').dataset.sure; $('cancel').hidden = false; }
+    }
   };
-  const ticket = (d, m, l) => `<b>${day(d)} в ${Core.toTime(m)}</b><span>${esc(l.map(s => s.name).join(', '))}, ${sum(l, 'price')} сом<br>${esc(shop.shop.name)}, ${esc(shop.shop.addr)}</span>`;
   const err = t => { const e = $(view).querySelector('.err'); if (e) e.textContent = t || ''; };
 
   function show(v, focus = true) {
     const [t, s, back] = SCR[v](); view = v; $('work').hidden = true; document.body.classList.remove('in-work');
-    document.body.dataset.view = v; const own = /^b\d/.test(v), src = own ? 'hall-phone-clean.jpg?v=7d92b5' : 'hall-phone.jpg?v=1d7aa5'; if ($('hI').dataset.s !== src) { if ($('hI').dataset.s || own) $('hI').src = src; $('hI').dataset.s = src; } $('hG').innerHTML = own ? sign(shop.shop.name) : ''; // у клиента на стене вывеска его барбера
-    $('hN').hidden = !own || v === 'b1'; $('hN').textContent = own ? shop.shop.name : ''; document.body.classList.toggle('deep', DEEP.includes(v));
+    $('cl').hidden = true; document.body.classList.remove('in-cl'); if (new URLSearchParams(location.search).has('b') || new URLSearchParams(location.search).has('q')) history.replaceState(null, '', location.pathname);
+    document.body.dataset.view = v; if (!$('hI').dataset.s) $('hI').dataset.s = 'hall-phone.jpg?v=1d7aa5';
     for (const k in SCR) $(k).hidden = k !== v;
-    $('hT').textContent = t; $('hS').textContent = s; $('back').hidden = !back; $('back').dataset.go = back || '';
+    $('hN').hidden = true; $('hT').textContent = t; $('hS').textContent = s; $('back').hidden = !back; $('back').dataset.go = back || '';
     err(''); draw[v] && draw[v](); tint(); scrollTo(0, 0); if (focus) $('hT').focus({ preventScroll: true });
   }
   const mail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()), phone = v => { const n = v.replace(/\D/g, '').length; return n >= 9 && n <= 15; };
@@ -111,9 +93,15 @@
     if (S.demo || (S.acc.mail || '').toLowerCase() !== mail) S = { ...fresh(), acc: { name: m.full_name || m.name || mail.split('@')[0], tel: '', mail } };
     S.in = true; save(); work('home');
   };
+  const geoT = t => { $('geoB').classList.toggle('on', !!C.geo); $('geoS').innerHTML = t || (C.geo ? `<b>Место отмечено</b><small>Навигатор приведёт клиента точно к вам. Нажмите, чтобы отметить заново</small>` : `<b>Отметить место на карте</b><small>Нажмите, когда будете в барбершопе</small>`); $('geoL').hidden = !C.geo; if (C.geo) $('geoL').href = `https://www.google.com/maps/search/?api=1&query=${C.geo[0]},${C.geo[1]}`; };
+  $('geoB').onclick = () => {
+    if (!navigator.geolocation) return err('Телефон не даёт узнать место'); geoT('<b>Ищем вас…</b><small>Разрешите доступ к месту, если телефон спросит</small>');
+    navigator.geolocation.getCurrentPosition(p => { const c = p.coords; if (c.accuracy > 150) { geoT(); return err('Место определилось неточно. Выйдите к входу и нажмите ещё раз'); } C.geo = [+c.latitude.toFixed(6), +c.longitude.toFixed(6)]; err(''); geoT(); },
+      e => { geoT(); err(e.code === 1 ? 'Телефон не дал доступ к месту. Разрешите его в настройках телефона для браузера' : 'Не получилось узнать место. Попробуйте ещё раз'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  };
   on('shop', () => {
     if (!check(['sName', v => v.trim().length > 1, 'Напишите название барбершопа'], ['sAddr', v => v.trim().length > 3, 'Напишите адрес, чтобы клиент вас нашёл'])) return;
-    S.shop = { name: $('sName').value.trim(), addr: $('sAddr').value.trim(), mark: $('sMark').value.trim() }; save(); saved();
+    S.shop = { name: $('sName').value.trim(), addr: $('sAddr').value.trim(), mark: $('sMark').value.trim(), ...(C.geo ? { geo: C.geo } : {}) }; save(); saved();
   });
   $('dw').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.week[b.dataset.d] = S.week[b.dataset.d] ? 0 : 1; b.setAttribute('aria-pressed', !!S.week[b.dataset.d]); save(); };
   on('hours', () => {
@@ -124,44 +112,87 @@
     Object.assign(S, { from: f, to: t, bF: a, bT: b, hOk: true }); save(); saved();
   });
 
-  const open = s => { shop = s; Object.assign(B, { ids: [], date: '', start: null }); show('b1'); };
+  /* ---------- страница клиента: открывается по QR-коду или ссылке барбера, всё на одном листе ---------- */
+  const MKEY = 'main-barber-me', C = { from: '', here: false, done: false, geo: null }; let ME = {}; try { ME = JSON.parse(localStorage.getItem(MKEY)) || {}; } catch { }
+  const keepMe = o => { Object.assign(ME, o); try { localStorage.setItem(MKEY, JSON.stringify(ME)); } catch { } };
+  const open = (s, o = {}) => {
+    shop = s; Object.assign(C, { from: '', here: false, done: false }, o); Object.assign(B, { ids: [], date: '', start: null, last: null });
+    const only = s.svc.filter(x => x.on && x.price); if (only.length === 1) B.ids = [only[0].id];
+    const n = now(), was = s.books.find(b => ME.books?.includes(b.id) && (b.date > n.date || b.date === n.date && b.end > n.min)); if (was) { B.last = was; C.done = true; C.again = true; } else C.again = false; // уже записан: сразу показываем его талон
+    client();
+  };
+  // по QR-коду клиент уже стоит в барбершопе, поэтому ему можно записаться и на «сейчас»
+  const nowSlot = () => { if (!C.here) return null; const n = now(), m = Math.ceil(n.min / 5) * 5, f = Core.freeSlots({ ...cfg(shop), step: 5 }, busy(shop), n.date, sum(picked(), 'dur') || 30, { date: n.date, min: n.min - 600 }); return f.includes(m) ? m : null; };
+  const times = d => { const f = slots(d), m = d === now().date ? nowSlot() : null; return m == null ? f : [m, ...f.filter(x => x > m)]; };
+  const clName = () => shop.acc.name || shop.shop.name, place = () => [shop.shop.addr, shop.shop.mark].filter(Boolean).join(', ');
+  function client() {
+    view = 'cl'; $('work').hidden = true; $('cl').hidden = false; document.body.classList.remove('in-work'); document.body.classList.add('in-cl', 'go-now'); document.body.dataset.view = 'cl';
+    const bk = C.from ? `<button type="button" class="clb" data-go="${C.from}" aria-label="Назад">${ic('back')}</button>` : '', rs = shop.rates || [], rate = rs.length ? (rs.reduce((a, n) => a + n, 0) / rs.length).toFixed(1) : '';
+    if (C.done) {
+      const b = B.last;
+      $('cl').innerHTML = `<div class="cld">${bk}<div class="rcp tkt"><div class="pap"><span class="lg2 okg">${ic('chk')}</span><h1 tabindex="-1" id="clT">Вы записаны!</h1><p>${esc([shop.acc.name, shop.shop.name].filter(Boolean).join(', '))}</p><hr><p class="clt">${Core.toTime(b.start)}</p><p>${day(b.date)}, ${WDL[Core.weekday(b.date)]}</p><hr><p class="pl"><span>${esc(said(b.items))}</span><b>${som(+b.price || 0)}</b></p><p class="pl adr"><span>Адрес</span><b>${esc(place())}</b></p></div><div class="zz"></div></div><button type="button" class="clg" id="way">${ic('pin')}Как доехать</button><button type="button" class="cltx" id="cancel">Отменить запись</button>${C.again ? '<button type="button" class="cltx" id="more1">Записаться ещё раз</button>' : ''}</div>`;
+      $('way').onclick = way; $('cancel').onclick = () => ask(B.last, clName(), () => { const i = shop.books.findIndex(x => x.id === B.last.id); if (i >= 0) shop.books.splice(i, 1); save(); keepMe({ books: (ME.books || []).filter(x => x !== B.last.id) }); fresh1(); toast('Запись отменена'); });
+      if ($('more1')) $('more1').onclick = fresh1;
+    } else {
+      $('cl').innerHTML = `<div class="clh">${bk}<div class="clw">${ava(clName(), shop.photo)}<div><h1 tabindex="-1" id="clT">${esc(clName())}</h1><p>${rate ? `${ic('star')}${rate} · ` : ''}${esc(shop.shop.name)}</p><button type="button" id="way">${ic('pin')}<span>${esc(place())}</span></button></div></div></div>
+<form class="clf" id="clF" novalidate><section id="c1"><h2><i>1</i>Что делаем?</h2><div id="pk"></div></section><section id="c2"><h2><i>2</i>Когда?</h2><div class="cdays" id="days"></div><p class="cday" id="cDay"></p><div class="ctimes" id="times"></div></section>
+<section id="c3"><h2><i>3</i>Кого записать?</h2><label class="rl" for="cName">Ваше имя</label><div class="rf">${ic('ppl1')}<input id="cName" type="text" autocomplete="name" maxlength="40" placeholder="Например, Тимур"></div><label class="rl" for="cTel">Телефон</label><div class="rf">${ic('tel')}<input id="cTel" type="tel" autocomplete="tel" maxlength="24" placeholder="0700 00 00 00"></div></section>
+<p class="demo2">Просмотр: данные остаются на этом устройстве</p><div class="clp"><p class="err" role="alert"></p><div><span id="cSum"></span><button class="clg">Записаться</button></div></div></form>`;
+      $('cName').value = ME.name || ''; $('cTel').value = ME.tel || ''; $('way').onclick = way;
+      $('pk').innerHTML = shop.svc.filter(s => s.on && s.price).map(s => `<button type="button" class="ctk" data-id="${esc(s.id)}"><span class="l"><b>${som(s.price).replace(' сом', '')}</b>сом</span><span class="r"><b>${esc(s.name)}</b><small>${mins(s.dur)}</small></span><i>${ic('chk')}</i></button>`).join('');
+      $('pk').onclick = e => { const b = e.target.closest('.ctk'); if (!b) return; const id = b.dataset.id, one = $('pk').children.length === 1; B.ids = one ? [id] : B.ids.includes(id) ? B.ids.filter(x => x !== id) : [...B.ids, id]; err(''); pick1(); };
+      $('days').onclick = e => { const b = e.target.closest('button'); if (b) { B.date = b.dataset.d; B.start = null; err(''); pick1(); } };
+      $('times').onclick = e => { const b = e.target.closest('button'); if (b) { B.start = +b.dataset.m; err(''); pick1(); } };
+      on('clF', bookIt); pick1();
+    }
+    tint(); scrollTo(0, 0); $('clT').focus({ preventScroll: true });
+  }
+  const WDL = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+  const fresh1 = () => { Object.assign(B, { ids: [], date: '', start: null, last: null }); C.done = C.again = false; client(); };
+  function pick1() { // обновляем отметки, дни и время, поля с именем не трогаем
+    const list = Array.from({ length: Core.DAYS_AHEAD }, (_, i) => Core.addDays(now().date, i)).map(d => [d, times(d)]);
+    if (!list.some(([d, f]) => d === B.date && f.length)) { B.date = (list.find(([, f]) => f.length) || [''])[0]; B.start = null; }
+    const f = (list.find(([d]) => d === B.date) || [0, []])[1], m0 = B.date === now().date ? nowSlot() : null; if (!f.includes(B.start)) B.start = null;
+    $('pk').querySelectorAll('.ctk').forEach(b => b.setAttribute('aria-pressed', B.ids.includes(b.dataset.id)));
+    const x = $('days').scrollLeft; $('days').innerHTML = list.map(([d, f]) => `<button type="button" data-d="${d}" aria-pressed="${d === B.date}" aria-label="${day(d)}, ${WDL[Core.weekday(d)]}" ${f.length ? '' : 'disabled'}>${WD[Core.weekday(d)]}<b>${+d.slice(8)}</b></button>`).join(''); $('days').scrollLeft = x;
+    $('cDay').textContent = B.date ? `${day(B.date)}, ${WDL[Core.weekday(B.date)]}` : '';
+    $('times').innerHTML = f.map(m => `<button type="button" data-m="${m}" aria-pressed="${m === B.start}" ${m === m0 ? 'class="rn"' : ''}>${m === m0 ? 'Сейчас' : Core.toTime(m)}</button>`).join('') || '<p class="hint">Свободного времени нет. Выберите меньше услуг</p>';
+    const l = picked(); $('cSum').innerHTML = `<b>${l.length ? som(sum(l, 'price')) : 'Выберите услугу'}</b>${B.start != null ? `${day(B.date)}, ${B.start === m0 ? 'сейчас' : Core.toTime(B.start)}` : l.length ? 'Теперь выберите время' : ''}`;
+  }
+  function bookIt() {
+    const go = (id, t) => { err(t); $(id).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); };
+    if (!B.ids.length) return go('c1', 'Выберите услугу');
+    if (B.start != null && !times(B.date).includes(B.start)) { pick1(); return go('c2', 'Это время уже занято. Выберите другое'); }
+    if (B.start == null) return go('c2', 'Выберите время');
+    if (!check(['cName', v => v.trim().length > 1, 'Напишите имя'], ['cTel', phone, 'Проверьте номер телефона'])) return;
+    B.last = { id: uid(), by: 'site', seen: false, at: Date.now(), date: B.date, start: B.start, end: B.start + sum(picked(), 'dur'), name: $('cName').value.trim(), tel: $('cTel').value.trim(), items: picked().map(s => s.name), price: sum(picked(), 'price') };
+    shop.books.push(B.last); save(); keepMe({ name: B.last.name, tel: B.last.tel, books: [...(ME.books || []), B.last.id].slice(-20) }); C.done = true; C.again = false; client();
+  }
+  /* навигатор: если барбер отметил место, маршрут ведёт точно к двери, иначе карта ищет адрес */
+  const roads = s => { const g = s.geo, a = encodeURIComponent([s.addr, 'Кыргызстан'].join(', ')), p = g ? `${g[0]},${g[1]}` : a;
+    return [['2ГИС', '#2f9e44', g ? `https://2gis.kg/directions/points/%7C${g[1]}%2C${g[0]}` : `https://2gis.kg/search/${encodeURIComponent(s.addr)}`], ['Яндекс Карты', '#e23b2e', `https://yandex.ru/maps/?rtext=~${p}&rtt=auto`], ['Google Карты', '#2f74dc', `https://www.google.com/maps/dir/?api=1&destination=${p}`], ...(/iPhone|iPad|Mac/.test(navigator.userAgent) ? [['Apple Карты', '#55585e', `https://maps.apple.com/?daddr=${p}`]] : [])]; };
+  const way = () => sheet('way', `<div class="stf"><p class="p">${esc(place())}</p><div class="crd">${roads(shop.shop).map(([n, c, u]) => `<a class="mrow wy" href="${u}" target="_blank" rel="noopener"><i class="av" style="background:${c}">${ic('pin')}</i><span><b>${n}</b></span>${ic('go')}</a>`).join('')}</div></div>`);
   const mine = () => ready(S) ? S : SAMPLE;
-  $('scan').onclick = () => open(mine()); // камеры в просмотре нет: сразу открываем барбера
+  $('scan').onclick = () => open(mine(), { from: 'find', here: true }); // камеры в просмотре нет: сразу открываем барбера
   /* ссылка барбера: по ней и по QR-коду клиент попадает сразу к нему */
   const BASE = 'https://ssiziw99-commits.github.io/main-barber/';
   const slug = s => { const t = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', ң: 'n', о: 'o', ө: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ү: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' };
     if (s.slug) return s.slug; const w = ((s.job ? s.acc.name : s.shop.name) || s.acc.name || 'barber').toLowerCase().replace(/[а-яёңөү]/g, c => t[c] ?? '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); return w.replace(/^barber-(?=.)/, '').slice(0, 30) || 'barber'; };
-  const urlOf = s => BASE + '?b=' + slug(s);
-  const byLink = b => { const o = S.back || S, ex = sample(), all_ = x => [x, ...(x.job ? [] : x.team || []).filter(t => t.state === 'ok').map(t => ({ ...t, acc: { name: t.name }, job: 1, shop: { ...x.shop, name: `${t.name}, ${x.shop.name}` } }))]; const s = [...(ready(S) ? all_(S) : []), ...(S.back ? all_(o) : []), ...all_(ex), SAMPLE].find(s => slug(s) === b); if (s) return open(s); show('find', false); err('Запись по этой ссылке скоро заработает'); };
+  const urlOf = s => BASE + '?b=' + slug(s), qrOf = s => BASE + '?q=' + slug(s); // q: клиент навёл камеру в барбершопе
+  const byLink = (b, here) => { const o = S.back || S, ex = sample(), all_ = x => [x, ...(x.job ? [] : x.team || []).filter(t => t.state === 'ok').map(t => ({ ...t, acc: { name: t.name }, job: 1 , shop: x.shop }))]; const s = [...(ready(S) ? all_(S) : []), ...(S.back ? all_(o) : []), ...all_(ex), SAMPLE].find(s => slug(s) === b); if (s) return open(s, { here }); show('find', false); err('Запись по этой ссылке скоро заработает'); };
   on('find', () => {
     const q = $('qName').value.trim().toLowerCase(); if (q.length < 2) { err('Напишите имя барбера или название'); return $('qName').focus(); }
     const s = [ready(S) && S, SAMPLE].filter(Boolean).find(s => (s.shop.name + ' ' + s.acc.name).toLowerCase().includes(q));
-    s ? open(s) : err(`Не нашли. В просмотре есть: ${mine().shop.name}`);
+    s ? open(s, { from: 'find' }) : err(`Не нашли. В просмотре есть: ${mine().shop.name}`);
   });
-  $('pk').onclick = e => { const b = e.target.closest('.pick'); if (!b) return; const id = b.dataset.id; B.ids = B.ids.includes(id) ? B.ids.filter(x => x !== id) : [...B.ids, id]; b.querySelector('.ck').setAttribute('aria-pressed', B.ids.includes(id)); err(''); };
-  on('b1', () => B.ids.length ? show('b2') : err('Выберите услугу'));
-  $('days').onclick = e => { const b = e.target.closest('button'); if (b) { B.date = b.dataset.d; B.start = null; draw.b2(); } };
-  $('times').onclick = e => { const b = e.target.closest('button'); if (b) { B.start = +b.dataset.m; draw.b2(); err(''); } };
-  on('b2', () => B.start == null ? err('Выберите время') : show('b3'));
-  on('b3', () => {
-    if (!check(['cName', v => v.trim().length > 1, 'Напишите имя'], ['cTel', phone, 'Проверьте номер телефона'])) return;
-    if (!slots(B.date).includes(B.start)) { show('b2'); return err('Это время уже занято. Выберите другое'); }
-    B.last = { id: uid(), by: 'site', seen: false, at: Date.now(), date: B.date, start: B.start, end: B.start + sum(picked(), 'dur'), name: $('cName').value.trim(), tel: $('cTel').value.trim(), items: picked().map(s => s.name), price: sum(picked(), 'price') };
-    shop.books.push(B.last); save(); show('b4');
-  });
-  $('cancel').onclick = e => {
-    const b = e.currentTarget, l = B.last;
-    ask(l, shop.shop.name || shop.acc?.name || '', () => { shop.books.splice(shop.books.indexOf(l), 1); save(); b.hidden = true; $('hT').textContent = 'Запись отменена'; $('hS').textContent = 'Это время снова свободно'; });
-  };
-
-  document.addEventListener('input', e => { if (e.target.closest('.card,dialog')) { err(''); e.target.removeAttribute('aria-invalid'); } });
+  document.addEventListener('input', e => { if (e.target.closest('.card,dialog,.cl')) { err(''); e.target.removeAttribute('aria-invalid'); } });
   document.addEventListener('click', e => {
     const g = e.target.closest('[data-go]');
     if (g && g.dataset.go) show(g.dataset.go);
   });
   $('splash').onclick = () => { $('splash').remove(); document.body.classList.add('go-now'); }; // нажатие пропускает заставку
   /* ---------- рабочее место барбера ---------- */
-  const P = { back: '<path d="M14.500 5L8 12l6.500 7"/>', beard: '<path d="M5 5v7c0 5 3 8.500 7 8.500s7-3.500 7-8.500V5"/><path d="M5 11c2-1.500 4-2 7-2s5 .5 7 2"/><path d="M9.500 13.800c1.600-1 3.400-1 5 0"/>', kid: '<circle cx="12" cy="12.500" r="7.500"/><path d="M12 5c0-1.500 1-2.300 2.300-2M9.300 12h.01M14.700 12h.01M9.500 15.500c1.500 1.300 3.500 1.300 5 0"/>', home: '<path d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500V14h-5v6.500H5a1 1 0 0 1-1-1z"/>', ppl: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 19.500c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.500 3.500 5"/>', cal: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>', calp: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/>', set: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>', ok: '<circle cx="12" cy="12" r="8.500"/><path d="M8.300 12.300l2.600 2.600 4.800-5.300"/>', chk: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>', moon: '<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>', phone: '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/>', brush: '<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.600-2.200-.5-1.500.4-2.800 2-2.800h2c1.800 0 2.900-1.200 2.900-3.200 0-5-3.800-8.800-8.500-8.800z"/><path d="M8 11h.01M11 7.800h.01M15.200 8.500h.01" stroke-width="2.600"/>', star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>', go: '<path d="M9.500 5l6.500 7-6.500 7"/>', dots: '<circle cx="5" cy="12" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="19" cy="12" r="1.700"/>', bars: '<path d="M5 20v-7h3.500v7zM10.300 20V5h3.500v15zM15.500 20V9.500H19V20z"/>', tel: '<path d="M6 3.500h3l1.500 4.500-2 1.500a12 12 0 0 0 6 6l1.500-2 4.500 1.500v3a2 2 0 0 1-2.200 2A16.500 16.500 0 0 1 4 5.700 2 2 0 0 1 6 3.500z"/>', pen: '<path d="M4.500 19.500l1-4.200L16 4.800a1.800 1.800 0 0 1 2.500 0l.7.700a1.800 1.800 0 0 1 0 2.500L8.700 18.500z"/><path d="M14 7l3 3"/>', down: '<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>', up: '<path d="M12 15V4M8 7.500L12 3.500l4 4M7 11H5.500v9.500h13V11H17"/>', link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/>', copy: '<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.500"/><path d="M15.500 8.500V6A2.500 2.500 0 0 0 13 3.500H6.500A2.500 2.500 0 0 0 4 6v6.500A2.500 2.500 0 0 0 6.500 15h2"/>', wa: '<path d="M4 20l1.200-4A8.300 8.300 0 1 1 8.300 19z"/><path d="M9 8.700c0 3.400 2.900 6.300 6.300 6.300l.7-1.700-2-1-1 .8a5 5 0 0 1-2.100-2.100l.8-1-1-2z"/>', tg: '<path d="M3.500 11.500L20.500 4.500 17.500 19.500l-5.500-4-3 3-.5-5z"/><path d="M8.500 13.500l8-6"/>', ig: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.700"/><path d="M16.700 7.300v.01"/>', team: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>', eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>', lock: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', scis: '<circle cx="6.500" cy="17.500" r="2.700"/><circle cx="17.500" cy="17.500" r="2.700"/><path d="M8.200 15.300L17 4M15.800 15.300L7 4"/>', clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.500l3.500 2"/>', pin: '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM17.500 17.500H20V20h-2.500z"/>', card: '<rect x="3" y="5.500" width="18" height="13" rx="3"/><path d="M3 10h18"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M14 4H5v16h9M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>' };
+  const P = { ppl1: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.6-4.300 3.600-6.500 7.500-6.500s6.900 2.200 7.500 6.500"/>', back: '<path d="M14.500 5L8 12l6.500 7"/>', beard: '<path d="M5 5v7c0 5 3 8.500 7 8.500s7-3.500 7-8.500V5"/><path d="M5 11c2-1.500 4-2 7-2s5 .5 7 2"/><path d="M9.500 13.800c1.600-1 3.400-1 5 0"/>', kid: '<circle cx="12" cy="12.500" r="7.500"/><path d="M12 5c0-1.500 1-2.300 2.300-2M9.300 12h.01M14.700 12h.01M9.500 15.500c1.500 1.300 3.500 1.300 5 0"/>', home: '<path d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500V14h-5v6.500H5a1 1 0 0 1-1-1z"/>', ppl: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 19.500c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.500 3.500 5"/>', cal: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>', calp: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/>', set: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>', ok: '<circle cx="12" cy="12" r="8.500"/><path d="M8.300 12.300l2.600 2.600 4.800-5.300"/>', chk: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>', moon: '<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>', phone: '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/>', brush: '<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.600-2.200-.5-1.500.4-2.800 2-2.800h2c1.800 0 2.900-1.200 2.900-3.200 0-5-3.800-8.800-8.500-8.800z"/><path d="M8 11h.01M11 7.800h.01M15.200 8.500h.01" stroke-width="2.600"/>', star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>', go: '<path d="M9.500 5l6.500 7-6.500 7"/>', dots: '<circle cx="5" cy="12" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="19" cy="12" r="1.700"/>', bars: '<path d="M5 20v-7h3.500v7zM10.300 20V5h3.500v15zM15.500 20V9.500H19V20z"/>', tel: '<path d="M6 3.500h3l1.500 4.500-2 1.500a12 12 0 0 0 6 6l1.500-2 4.500 1.500v3a2 2 0 0 1-2.200 2A16.500 16.500 0 0 1 4 5.700 2 2 0 0 1 6 3.500z"/>', pen: '<path d="M4.500 19.500l1-4.200L16 4.800a1.800 1.800 0 0 1 2.500 0l.7.700a1.800 1.800 0 0 1 0 2.500L8.700 18.500z"/><path d="M14 7l3 3"/>', down: '<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>', up: '<path d="M12 15V4M8 7.500L12 3.500l4 4M7 11H5.500v9.500h13V11H17"/>', link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/>', copy: '<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.500"/><path d="M15.500 8.500V6A2.500 2.500 0 0 0 13 3.500H6.500A2.500 2.500 0 0 0 4 6v6.500A2.500 2.500 0 0 0 6.500 15h2"/>', wa: '<path d="M4 20l1.200-4A8.300 8.300 0 1 1 8.300 19z"/><path d="M9 8.700c0 3.400 2.900 6.300 6.300 6.300l.7-1.700-2-1-1 .8a5 5 0 0 1-2.100-2.100l.8-1-1-2z"/>', tg: '<path d="M3.500 11.500L20.500 4.500 17.500 19.500l-5.500-4-3 3-.5-5z"/><path d="M8.500 13.500l8-6"/>', ig: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.700"/><path d="M16.700 7.300v.01"/>', team: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>', eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>', lock: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', scis: '<circle cx="6.500" cy="17.500" r="2.700"/><circle cx="17.500" cy="17.500" r="2.700"/><path d="M8.200 15.300L17 4M15.800 15.300L7 4"/>', clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.500l3.500 2"/>', pin: '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM17.500 17.500H20V20h-2.500z"/>', card: '<rect x="3" y="5.500" width="18" height="13" rx="3"/><path d="M3 10h18"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M14 4H5v16h9M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>' };
   const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
   const TABS = [['home', 'Главная', 'home'], ['cal', 'Расписание', 'sched'], ['set', 'Настройки', 'settings']];
   // вывеска в зале: название барбершопа этого барбера, а не приложения
@@ -288,7 +319,7 @@ ${mt ? onlySee() : `<div class="bt2"><button class="ln" data-sheet="block">${ic(
 
   function work(t, anim = true) {
     if (S.demo && !S.back && (S.demo !== now().date || S.v !== 2)) { const k = S; S = sample(); S.photo = k.photo; save(); }
-    view = 'work'; W.tab = t; $('work').hidden = false; document.body.classList.add('in-work', 'go-now'); /* go-now: после выхода форма не ждёт заставку */ document.body.classList.remove('deep'); document.body.dataset.view = 'work';
+    view = 'work'; W.tab = t; $('work').hidden = false; $('cl').hidden = true; document.body.classList.remove('in-cl'); document.body.classList.add('in-work', 'go-now'); /* go-now: после выхода форма не ждёт заставку */ document.body.classList.remove('deep'); document.body.dataset.view = 'work';
     const x = document.querySelector('#wv .days')?.scrollLeft; $('wv').innerHTML = `${S.back ? `<button type="button" class="eyeb" data-eye="0">${ic('eye')}<span>Так видит ${esc(S.acc.name)}</span><b>Вернуться</b></button>` : ''}<div class="${anim ? 'wv' : ''}">${TAB[t]()}</div>`;
     const ds = document.querySelector('#wv .days'); if (ds && x) ds.scrollLeft = x;
     $('lg').textContent = S.shop.name || S.acc.name; $('tb').querySelectorAll('button').forEach(b => b.remove());
@@ -320,15 +351,15 @@ ${mt ? onlySee() : `<div class="bt2"><button class="ln" data-sheet="block">${ic(
       ok: d ? '#6fd898' : '#1f7a3d', okb: d ? '#5fd38a24' : '#1f7a3d1c', rd: d ? '#f5a79b' : '#b3261e', rdb: d ? '#e4604f2b' : '#b3261e17', nav: b + 'f2', cs: d ? 'dark' : 'light', shd: d ? 'none' : '0 1px 2px #1a16130a,0 6px 20px #1a16130d', safe: d ? '#0000' : '#0c0a09' };
     const r = document.documentElement; r.dataset.th = d ? 'dark' : 'light'; for (const k in v) r.style.setProperty('--' + k, v[k]); tint();
   }
-  const tint = () => { document.querySelector('meta[name=theme-color]').content = $('work').hidden || ['home', 'stats', 'hist'].includes(W.tab) && !dark() ? '#0c0a09' : document.documentElement.style.getPropertyValue('--b'); };
+  const tint = () => { document.querySelector('meta[name=theme-color]').content = !$('cl').hidden || $('work').hidden || ['home', 'stats', 'hist'].includes(W.tab) && !dark() ? '#0c0a09' : document.documentElement.style.getPropertyValue('--b'); };
   mq.addEventListener('change', () => { if (L.mode === 'system') paint(); });
   const lookHtml = () => { const d = dark(), n = d ? 1 : 0, ac = accent(L.ac, d); return `<div class="look"><h3>Тема</h3><div class="g3">${MODES.map(([k, i, t]) => `<button data-look="mode:${k}" aria-pressed="${k === L.mode}">${ic(i)}${t}</button>`).join('')}</div><h3>Фон</h3><div class="g3">${BGS[n].map(([k, t, b]) => `<button data-look="bg:${k}" aria-pressed="${k === L.bg[n]}"><span class="sw" style="background:${b}"><i style="background:${mix(b, d ? '#ffffff' : '#1a1613', .14)}"></i><i style="background:${ac}"></i></span>${t}</button>`).join('')}</div><h3>Цвет кнопок</h3><div class="g4">${ACC.map(([k, t]) => { const c = accent(k, d); return `<button data-look="ac:${k}" aria-pressed="${k === L.ac}"><i style="background:${c};color:${onAcc(c)}">${k === L.ac ? ic('chk') : ''}</i>${t}</button>`; }).join('')}</div><div class="gold demo2" aria-hidden="true">${ic('calp')}Так выглядит кнопка</div></div>`; };
   paint();
 
   /* окна снизу */
   const A = { ids: [], date: '', start: null, kd: '' };
-  const HEAD = { svc: 'Услуги и цены', hours: 'Дни и часы', shop: 'Название и адрес', ready: 'Мой QR-код', add: 'Записать клиента', block: 'Закрыть время', news: 'Новые записи', sub: 'Подписка', look: 'Оформление', rate: 'Рейтинг', share: 'Поделиться', staff: 'Сотрудники', mate: 'Новый сотрудник', send: 'Отправьте ссылку', job: 'Где работаю', move: 'Предупредите клиентов', insta: 'Ссылка в Instagram', tOn: 'Сегодня записано', tDone: 'Сделано сегодня', tEarn: 'Заработано сегодня' };
-  const close = () => { $('dlg').close(); view = 'work'; };
+  const HEAD = { way: 'Как доехать', svc: 'Услуги и цены', hours: 'Дни и часы', shop: 'Название и адрес', ready: 'Мой QR-код', add: 'Записать клиента', block: 'Закрыть время', news: 'Новые записи', sub: 'Подписка', look: 'Оформление', rate: 'Рейтинг', share: 'Поделиться', staff: 'Сотрудники', mate: 'Новый сотрудник', send: 'Отправьте ссылку', job: 'Где работаю', move: 'Предупредите клиентов', insta: 'Ссылка в Instagram', tOn: 'Сегодня записано', tDone: 'Сделано сегодня', tEarn: 'Заработано сегодня' };
+  const close = () => { $('dlg').close(); view = $('cl').hidden ? 'work' : 'cl'; };
   function sheet(id, html, title) {
     document.querySelectorAll('#dlg .sh').forEach(e => e.hidden = true);
     const k = html == null ? id : 'any'; if (html != null) $('any').innerHTML = html;
@@ -376,12 +407,12 @@ ${mt ? onlySee() : `<div class="bt2"><button class="ln" data-sheet="block">${ic(
     g.textAlign = 'center'; const fit = (t, y, size, w, col) => { do g.font = `${w} ${F(size)}`; while (g.measureText(t).width > 800 && (size -= 2) > 20); g.fillStyle = col; g.fillText(t, 540, y); };
     fit(sign_(), 372, 84, 800, '#1a1613'); fit('Наведите камеру и запишитесь', 438, 42, 600, '#53504e');
     g.strokeStyle = '#ddd6d0'; g.lineWidth = 5; g.setLineDash([18, 14]); g.beginPath(); g.moveTo(80, 492); g.lineTo(1000, 492); g.stroke();
-    const [n, d] = cells(urlOf(S)), k = Math.floor(660 / n); g.save(); g.translate(540 - n * k / 2, 870 - n * k / 2); g.scale(k, k); g.fillStyle = '#0f0d0c'; g.fill(new Path2D(d)); g.restore();
+    const [n, d] = cells(qrOf(S)), k = Math.floor(660 / n); g.save(); g.translate(540 - n * k / 2, 870 - n * k / 2); g.scale(k, k); g.fillStyle = '#0f0d0c'; g.fill(new Path2D(d)); g.restore();
     if (S.shop.addr) fit([S.shop.addr, S.shop.mark].filter(Boolean).join(', '), 1372, 40, 600, '#53504e');
     return new Promise(r => c.toBlob(r, 'image/png'));
   }
   draw.ready = () => {
-    const [n, d] = cells(urlOf(S));
+    const [n, d] = cells(qrOf(S));
     $('qrs').innerHTML = `<div class="rcp tkt"><div class="pap"><span class="lg2">${ic('scis')}</span><h3>${esc(sign_())}</h3><p>Наведите камеру и запишитесь</p><hr><div class="qr2"><svg viewBox="0 0 ${n} ${n}" role="img" aria-label="QR-код: ${esc(sign_())}" shape-rendering="crispEdges"><path d="${d}"/></svg></div></div><div class="zz"></div></div>${linkRow()}<div class="acts2"><button type="button" class="ln" data-q="save">${ic('down')}<span>Сохранить</span></button><button type="button" class="go" data-q="share">${ic('up')}Поделиться</button></div>`;
     pic = null; poster().then(b => pic = b, () => { });
   };
@@ -636,11 +667,12 @@ ${W.need ? '<p class="nd">Чтобы добавить ещё одного сот
   });
   $('sampleB').onclick = () => { S = sample(); save(); work('home'); };
   setInterval(() => {
-    if (document.hidden) return; if (view === 'work') return work(W.tab, false);
+    if (document.hidden) return; if (view === 'cl') return C.done ? 0 : pick1(); if (view === 'work') return work(W.tab, false);
     if (W.list && $('any').querySelector('.dy')) { const y = $('dlg').scrollTop, id = W.list; work(W.tab, false); today(id); $('dlg').scrollTop = y; } // открытый список сам меняется по времени
   }, 60000);
-  const KEEP = ['sName', 'sAddr', 'sMark', 'qName', 'cName', 'cTel'], hot = window.claude?.hot;
+  const KEEP = ['sName', 'sAddr', 'sMark', 'qName'], hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ v: view, t: W.tab, f: KEEP.map(i => $(i).value) }));
-  const start = d => { const h = new URLSearchParams(location.hash.slice(1)); if (h.has('state')) return fromGoogle(h); const sp = new URLSearchParams(location.search), b = sp.get('b'), i = sp.get('i'); if (i) { history.replaceState(null, '', location.pathname); return byInvite(i); } if (b) { history.replaceState(null, '', location.pathname); return byLink(b); } if (S.in && !(d?.v && SCR[d.v])) return work(TAB[d?.t] ? d.t : 'home'); show(d?.v && SCR[d.v] && !/^b\d/.test(d.v) ? d.v : 'role', false); d?.f?.forEach((v, n) => { if (v) $(KEEP[n]).value = v; }); };
+  const start = d => { const h = new URLSearchParams(location.hash.slice(1)); if (h.has('state')) return fromGoogle(h); const sp = new URLSearchParams(location.search), b = sp.get('b'), i = sp.get('i'); if (i) { history.replaceState(null, '', location.pathname); return byInvite(i); } const q = sp.get('q'); if (b || q) { $('splash')?.remove(); document.body.classList.add('go-now'); return byLink(b || q, !!q); } // по коду и ссылке сразу запись, без заставки
+    if (S.in && !(d?.v && SCR[d.v])) return work(TAB[d?.t] ? d.t : 'home'); show(d?.v && SCR[d.v] ? d.v : 'role', false); d?.f?.forEach((v, n) => { if (v) $(KEEP[n]).value = v; }); };
   hot?.ready ? hot.ready(start) : start();
 }
