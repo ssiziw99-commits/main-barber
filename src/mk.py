@@ -1,9 +1,7 @@
-import re,os,qrcode
+import re,os
 os.chdir('/home/claude/v5');ns={}
 exec(open('mk.py').read().split("js='''<script>")[0],ns)
 os.chdir('/home/claude/v12');globals().update({k:ns[k] for k in('splash','mark','I','user','lock','mailI','tel','fld','css','nav','base')})
-q=qrcode.QRCode(border=0);q.add_data('main barber: QR-код для примера');q.make();mt=q.get_matrix();n=len(mt)
-qr=f'<svg viewBox="0 0 {n} {n}" role="img" aria-label="QR-код для примера" shape-rendering="crispEdges"><path d="'+''.join(f'M{x} {y}h1v1h-1z' for y,r in enumerate(mt) for x,c in enumerate(r) if c)+'"/></svg>'
 cal=I('<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M9 15l2.200 2.200L15.500 13"/>');scan=I('<path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16"/><path d="M8 8h3v3H8zM13.500 8H16v2.500M8 13.500V16h2.500M13.500 13.500H16V16h-2.500z"/>')
 shopI=I('<path d="M4 9.500L5.500 4h13L20 9.500M4 9.500a2.700 2.700 0 0 0 5.300 0 2.700 2.700 0 0 0 5.400 0 2.700 2.700 0 0 0 5.300 0M5.500 12.500V20h13v-7.500M10 20v-5h4v5"/>');pin=I('<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>');flag=I('<path d="M6 21V4h11l-2 4 2 4H6"/>');find=I('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>')
 css+='''
@@ -59,7 +57,7 @@ work=f'''<main class="work" id="work" hidden><div id="wv" tabindex="-1" style="o
 <div class="sh" id="svc" hidden><div id="svs"></div>{err}<button type="button" class="go" id="addS">{I('<path d="M12 5v14M5 12h14"/>')}Добавить услугу</button></div>
 <form class="sh" id="one" novalidate hidden><label id="oW">Название<input id="oN" type="text" maxlength="40" autocomplete="off" placeholder="Например, бритьё"></label><div class="dh2"><button type="button" id="oL">Цена {I('<path d="M4.500 19.500l1-4.200L16 4.800a1.800 1.800 0 0 1 2.500 0l.7.700a1.800 1.800 0 0 1 0 2.500L8.700 18.500z"/>')}</button><span>Сколько длится</span></div><div class="drum dr2"><div id="oP" role="listbox" aria-label="Цена" tabindex="0"></div><div id="oM" role="listbox" aria-label="Сколько длится" tabindex="0"></div><input id="oI" inputmode="numeric" maxlength="6" aria-label="Цена цифрами" hidden></div><button type="button" class="see" id="oV" role="switch" aria-checked="true">Показывать клиентам<i></i></button>{err}<button class="go">Сохранить</button><button type="button" class="del" id="oD">Удалить услугу</button></form>
 {sh('hours',f'<div class="dw" id="dw"></div><div class="tm"><label>Начало<input type="time" id="hF"></label><label>Конец<input type="time" id="hT2"></label><label>Обед с<input type="time" id="hB"></label><label>До<input type="time" id="hE"></label></div><p class="hint">Без обеда? Оставьте эти поля пустыми</p>{err}<button class="go">{save}</button>')}
-<div class="sh" id="ready" hidden><div class="qr">{qr}</div><p class="hint" style="margin-top:0">Клиент наводит камеру и записывается сам. Это код для примера, настоящий появится на сервере</p></div>
+<div class="sh" id="ready" hidden><div id="qrs"></div><p class="hint">Пока это пример: запись по коду и ссылке скоро заработает</p></div>
 {sh('add',f'<p class="lab" style="margin-top:0">Что делаем</p><div id="aS"></div><p class="lab">Когда</p><div class="drum"><div id="aD" role="listbox" aria-label="День" tabindex="0"></div><div id="aT" role="listbox" aria-label="Время" tabindex="0"></div></div>'+fld(user,'aName','text','Имя клиента','maxlength="40" autocomplete="off"')+fld(tel,'aTel','tel','Телефон (необязательно)','maxlength="24" autocomplete="off"')+f'{err}<button class="go">Записать</button>')}
 {sh('block',f'<div class="days" id="kD" style="margin-top:0"></div><div class="tm"><label>С<input type="time" id="kF"></label><label>До<input type="time" id="kT"></label></div><p class="hint">На это время клиенты не смогут записаться</p>{err}<button class="go">Закрыть время</button>')}
 </dialog><div id="toast" role="status"></div>
@@ -83,6 +81,7 @@ def page(site):
 {card}
 {base if site else ''}</header>
 {work}<script src="core.js"></script>
+<script src="qr.js"></script>
 <script src="main.js"></script>
 </body>
 </html>
