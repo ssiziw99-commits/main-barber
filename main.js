@@ -192,10 +192,10 @@
   function sample() {
     const s = { ...fresh(), demo: now().date, in: true, hOk: true, week: [1, 1, 1, 1, 1, 1, 1], acc: { name: 'Ибрагим', tel: '0555 00 00 00', mail: 'primer@gmail.com' }, shop: { name: 'Barber Ibragim', addr: 'Кара-Суу, ул. Ленина, 24', mark: '' }, svc: SAMPLE.svc.map(x => ({ ...x })) };
     const N = ['Азамат', 'Данияр', 'Руслан', 'Бектур', 'Ислам', 'Тимур', 'Нурлан', 'Эрлан', 'Бекзат', 'Улан', 'Адилет', 'Санжар', 'Мирлан', 'Айбек', 'Темирлан', 'Самат', 'Кубат', 'Эмир'], V = [[['Стрижка'], 500, 45], [['Стрижка', 'Борода'], 800, 75], [['Детская стрижка'], 350, 30]];
-    let k = 0; const put = (d, t, by) => { const v = V[[0, 1, 0, 0, 2][k % 5]], start = Core.toMin(t), w = k * 7 % Math.min(18, 9 + (k >> 2)); s.books.push({ id: uid(), date: Core.addDays(s.demo, d), start, end: start + v[2], name: N[w], tel: '07001122' + String(10 + w), items: v[0], price: v[1], by, seen: !by }); k++; };
+    let k = 0; const put = (d, t, ago, seen) => { const v = V[[0, 1, 0, 0, 2][k % 5]], start = Core.toMin(t), w = k * 7 % Math.min(18, 9 + (k >> 2)); s.books.push({ id: uid(), date: Core.addDays(s.demo, d), start, end: start + v[2], name: N[w], tel: '07001122' + String(10 + w), items: v[0], price: v[1], ...(ago ? { by: 'site', at: Date.now() - ago * 6e4, seen: !!seen } : { seen: true }) }); k++; }; // ago: сколько минут назад клиент записался сам
     [3, 4, 5, 4, 3, 5, 6, 4, 5].forEach((c, i) => ['09:30', '11:00', '14:00', '15:30', '17:00', '18:30'].slice(0, c).forEach(t => put(i - 9, t)));
-    ['09:30', '11:00', '14:00', '15:30', '17:00', '18:30'].forEach((t, i) => put(0, t, i === 3 || i === 4 ? 'site' : ''));
-    ['10:00', '12:00', '14:30'].forEach(t => put(1, t)); put(2, '11:00');
+    ['09:30', '11:00', '14:00', '15:30', '17:00', '18:30'].forEach((t, i) => put(0, t, i === 4 ? 65 : 0));
+    ['10:00', '12:00', '14:30'].forEach((t, i) => put(1, t, i === 1 ? 5 : 0)); put(2, '11:00', 1500, true);
     s.rates = [5, 5, 5, 4, 5, 5, 5, 5, 5, 5]; return s;
   }
 
@@ -403,6 +403,16 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     const money = id !== 'tEarn' ? '' : `<div class="tc"><small>Итого</small><div class="n">${som(got).replace(' сом', ' <span>сом</span>')}</div>${left ? `<div class="pb"><i style="width:${Math.round(got / (got + left) * 100)}%"></i></div><div class="pt"><span>Уже есть</span><span>ещё ждём ${som(left)}</span></div>` : ''}</div>`;
     sheet(id, `<div class="dy"><p class="sb">${sub}</p>${money}<div class="L${id === 'tOn' ? '' : ' mny'}">${l.map(line_).join('')}</div></div>`);
   };
+  // колокольчик: кто записался сам, последний сверху
+  const ago = t => { const m = Math.floor((Date.now() - t) / 6e4), h = Math.floor(m / 60), d = Math.floor(h / 24);
+    return !t || m < 0 ? '' : m < 1 ? 'только что' : m < 60 ? plural(m, 'минуту', 'минуты', 'минут') + ' назад' : h < 2 ? 'час назад' : h < 24 ? plural(h, 'час', 'часа', 'часов') + ' назад' : d < 2 ? 'вчера' : plural(d, 'день', 'дня', 'дней') + ' назад'; };
+  const news = () => {
+    W.list = 'news';
+    const l = real().filter(b => b.by === 'site' && !b.status && !past(b)).sort((a, b) => (b.at || 0) - (a.at || 0) || byTime(a, b));
+    const when = d => { const n = now().date; return d === n || d === Core.addDays(n, 1) ? day(d) : `${WD[Core.weekday(d)]}, ${+d.slice(8)} ${MON[+d.slice(5, 7) - 1].slice(0, 3)}`; };
+    sheet('news', `<div class="nw">${l.map(b => `<button class="tn${b.seen ? ' old' : ''}" data-b="${b.id}"><span class="l"><b>${Core.toTime(b.start)}</b>${when(b.date)}</span><span class="r"><b>${esc(b.name)}</b>${esc(b.items.join(' + '))}<small>${ago(b.at)}</small></span>${b.seen ? '' : '<u>Новая</u>'}</button>`).join('') || `<div class="rcp tkt"><div class="pap"><span class="lg2">${ic('bell')}</span><h3>Новых записей пока нет</h3><p>Когда клиент запишется сам, на&nbsp;колокольчике появится цифра</p></div><div class="zz"></div></div>`}</div>`);
+    real().forEach(b => b.seen = true); save(); work(W.tab, false); view = 'any';
+  };
   const open2 = id => {
     if (/^t(On|Done|Earn)$/.test(id)) return today(id);
     if (id === 'add') return openAdd(W.tab === 'sched' ? W.day : '');
@@ -410,7 +420,7 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     if (id === 'look') return sheet(id, lookHtml());
     if (id === 'rate') return sheet(id, `<p class="p">Здесь появятся оценки ваших клиентов. После стрижки клиент сможет поставить от 1 до 5 звёзд и написать пару слов.</p><p class="p" style="margin-top:10px;padding-bottom:8px">${S.demo ? 'Сейчас оценки ещё не работают. Число на карточке стоит для примера.' : 'Сейчас оценки ещё не работают, мы их готовим.'}</p>`);
     if (id === 'sub') return sheet(id, '<p class="p">Сейчас всё бесплатно. Когда пробное время закончится, здесь можно будет оплатить подписку.</p>');
-    if (id === 'news') { const l = real().filter(b => b.by === 'site').sort(byTime).filter(b => !past(b)); sheet(id, l.map(b => row(b, 1)).join('') || '<p class="p" style="padding-bottom:8px">Здесь будут клиенты, которые записались сами по QR-коду</p>'); real().forEach(b => b.seen = true); save(); return work(W.tab, false), view = 'any'; }
+    if (id === 'news') return news();
     sheet(id);
   };
   $('dX').onclick = close; $('dlg').addEventListener('close', () => { W.list = ''; if (!$('work').hidden) view = 'work'; });
