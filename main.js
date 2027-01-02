@@ -487,13 +487,21 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     sheet('news', `<div class="nw">${l.map(b => `<button class="tn${b.seen ? ' old' : ''}" data-b="${b.id}"><span class="l"><b>${Core.toTime(b.start)}</b>${when(b.date)}</span><span class="r"><b>${esc(b.name)}</b>${esc(said(b.items))}<small>${ago(b.at)}</small></span>${b.seen ? '' : '<u>Новая</u>'}</button>`).join('') || `<div class="rcp tkt"><div class="pap"><span class="lg2">${ic('bell')}</span><h3>Новых записей пока нет</h3><p>Когда клиент запишется сам, на&nbsp;колокольчике появится цифра</p></div><div class="zz"></div></div>`}</div>`);
     real().forEach(b => b.seen = true); save(); work(W.tab, false); view = 'any';
   };
+  // тарифы: кнопка, цена в месяц, кому подходит
+  const PLANS = [['1', 500, 'Только вы', 1], ['3', 1200, 'Вы и до 2 сотрудников', 3], ['4', 1600, 'Вы и до 3 сотрудников', 4], ['Безлимит', 2300, 'Вы и сколько угодно сотрудников', 9]];
+  const subHtml = () => { const k = W.plan, [, pr, who, n] = PLANS[k], man = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.6-4.300 3.600-6.500 7.500-6.500s6.900 2.200 7.500 6.500"/></svg>', li = (t, soon) => `<li>${ic('chk')}<span>${t}</span>${soon ? '<small>скоро</small>' : ''}</li>`;
+    return `<div class="subs"><p class="free2"><i><svg class="i" viewBox="0 0 24 24"><path d="M4 10h16v10.500H4zM3 6.500h18V10H3zM12 6.500v14M12 6.500C10 6.500 7.500 5.800 7.500 4.300S10.700 2.800 12 6.500c1.300-3.700 4.500-3.700 4.500-2.200S14 6.500 12 6.500z"/></svg></i>Сейчас бесплатно</p>
+<h3 id="sbH">Сколько вас работает?</h3><div class="sg" role="group" aria-labelledby="sbH">${PLANS.map((p, i) => `<button type="button" data-plan="${i}" aria-pressed="${i === k}">${p[0]}</button>`).join('')}</div>
+<div class="big2" aria-live="polite"><div class="ppl" aria-hidden="true">${`<i class="me2">${man}</i>` + `<i>${man}</i>`.repeat(Math.min(n, 4) - 1)}${n > 4 ? '<i class="inf"><svg class="i" viewBox="0 0 24 24"><path d="M12 12c-2-3-3.600-4.200-5.500-4.200a4.200 4.200 0 0 0 0 8.400C8.400 16.200 10 15 12 12s3.600-4.200 5.500-4.200a4.200 4.200 0 0 1 0 8.400C15.600 16.200 14 15 12 12z"/></svg></i>' : ''}</div><strong>${som(pr).replace(' сом', '')}<em>сом в месяц</em></strong><p>${who}</p></div>
+<ul>${li('Расписание, статистика и история')}${li('Ваш QR-код и ссылка')}${n > 1 ? li('У каждого своё расписание', 1) + li('Видно, кто сколько заработал', 1) : li('Услуги и цены меняете сами')}</ul>
+<button type="button" class="go${k === S.plan ? ' got' : ''}" data-take="${k}">${k === S.plan ? ic('chk') + 'Это ваш тариф' : 'Выбрать'}</button><p class="hint">Платить пока не нужно. Предупредим заранее</p></div>`; };
   const open2 = id => {
     if (/^t(On|Done|Earn)$/.test(id)) return today(id);
     if (id === 'add') return openAdd(W.tab === 'sched' ? W.day : '');
     if (id === 'block') { A.kd = W.tab === 'sched' ? W.day : ''; $('kF').value = $('kT').value = ''; }
     if (id === 'look') return sheet(id, lookHtml());
     if (id === 'rate') return sheet(id, `<p class="p">Здесь появятся оценки ваших клиентов. После стрижки клиент сможет поставить от 1 до 5 звёзд и написать пару слов.</p><p class="p" style="margin-top:10px;padding-bottom:8px">${S.demo ? 'Сейчас оценки ещё не работают. Число на карточке стоит для примера.' : 'Сейчас оценки ещё не работают, мы их готовим.'}</p>`);
-    if (id === 'sub') return sheet(id, '<p class="p">Сейчас всё бесплатно. Когда пробное время закончится, здесь можно будет оплатить подписку.</p>');
+    if (id === 'sub') { W.plan = S.plan ?? 0; return sheet(id, subHtml()); }
     if (id === 'news') return news();
     sheet(id);
   };
@@ -515,6 +523,8 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     if (b = q('data-open')) { S.books = S.books.filter(x => x.id !== b.dataset.open); save(); work('sched', false); return toast('Время снова открыто'); }
     if (b = q('data-fin')) { S.books.find(x => x.id === b.dataset.fin).status = 'done'; save(); work(W.tab, false); today('tOn'); return toast('Отметили: готово'); }
     if (b = q('data-b')) return actions(S.books.find(x => x.id === b.dataset.b));
+    if (b = q('data-plan')) { W.plan = +b.dataset.plan; $('any').innerHTML = subHtml(); return $('any').querySelector(`[data-plan="${W.plan}"]`).focus({ preventScroll: true }); }
+    if (b = q('data-take')) { S.plan = +b.dataset.take; save(); $('any').innerHTML = subHtml(); return; }
     if (b = q('data-again')) { return openAdd('', null, S.books.find(x => x.id === b.dataset.again)); }
     if (b = q('data-st')) {
       const x = S.books.find(x => x.id === b.dataset.id), st = b.dataset.st;
