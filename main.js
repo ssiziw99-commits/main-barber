@@ -2,7 +2,7 @@
 {
   const $ = id => document.getElementById(id), all = s => document.querySelectorAll(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const WD = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'], MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const WD = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'], MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], MONTH = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
   const KEY = 'main-barber-v1', uid = () => Math.random().toString(36).slice(2, 10);
   const fresh = () => ({
     acc: { name: '', tel: '', mail: '' }, done: false, shop: { name: '', addr: '', mark: '' },
@@ -167,7 +167,7 @@
   });
   $('splash').onclick = () => { $('splash').remove(); document.body.classList.add('go-now'); }; // нажатие пропускает заставку
   /* ---------- рабочее место барбера ---------- */
-  const P = { home: '<path d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500V14h-5v6.500H5a1 1 0 0 1-1-1z"/>', ppl: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 19.500c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.500 3.500 5"/>', cal: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>', calp: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/>', set: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>', ok: '<circle cx="12" cy="12" r="8.500"/><path d="M8.300 12.300l2.600 2.600 4.800-5.300"/>', chk: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>', moon: '<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>', phone: '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/>', brush: '<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.600-2.200-.5-1.500.4-2.800 2-2.800h2c1.800 0 2.900-1.200 2.900-3.200 0-5-3.800-8.800-8.500-8.800z"/><path d="M8 11h.01M11 7.800h.01M15.200 8.500h.01" stroke-width="2.600"/>', star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>', go: '<path d="M9.500 5l6.500 7-6.500 7"/>', dots: '<circle cx="5" cy="12" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="19" cy="12" r="1.700"/>', bars: '<path d="M5 20v-7h3.500v7zM10.300 20V5h3.500v15zM15.500 20V9.500H19V20z"/>', scis: '<circle cx="6.500" cy="17.500" r="2.700"/><circle cx="17.500" cy="17.500" r="2.700"/><path d="M8.200 15.300L17 4M15.800 15.300L7 4"/>', clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.500l3.500 2"/>', pin: '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM17.500 17.500H20V20h-2.500z"/>', card: '<rect x="3" y="5.500" width="18" height="13" rx="3"/><path d="M3 10h18"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M14 4H5v16h9M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>' };
+  const P = { back: '<path d="M14.500 5L8 12l6.500 7"/>', beard: '<path d="M5 5v7c0 5 3 8.500 7 8.500s7-3.500 7-8.500V5"/><path d="M5 11c2-1.500 4-2 7-2s5 .5 7 2"/><path d="M9.500 13.800c1.600-1 3.400-1 5 0"/>', kid: '<circle cx="12" cy="12.500" r="7.500"/><path d="M12 5c0-1.500 1-2.300 2.300-2M9.300 12h.01M14.700 12h.01M9.500 15.500c1.500 1.300 3.500 1.300 5 0"/>', home: '<path d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500V14h-5v6.500H5a1 1 0 0 1-1-1z"/>', ppl: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 19.500c.6-3.700 3-5.500 6.500-5.500s5.900 1.800 6.500 5.500M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.500 3.500 5"/>', cal: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>', calp: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/>', set: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>', ok: '<circle cx="12" cy="12" r="8.500"/><path d="M8.300 12.300l2.600 2.600 4.800-5.300"/>', chk: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>', moon: '<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>', phone: '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/>', brush: '<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.600-2.200-.5-1.500.4-2.800 2-2.800h2c1.800 0 2.900-1.200 2.900-3.200 0-5-3.800-8.800-8.500-8.800z"/><path d="M8 11h.01M11 7.800h.01M15.200 8.500h.01" stroke-width="2.600"/>', star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>', go: '<path d="M9.500 5l6.500 7-6.500 7"/>', dots: '<circle cx="5" cy="12" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="19" cy="12" r="1.700"/>', bars: '<path d="M5 20v-7h3.500v7zM10.300 20V5h3.500v15zM15.500 20V9.500H19V20z"/>', scis: '<circle cx="6.500" cy="17.500" r="2.700"/><circle cx="17.500" cy="17.500" r="2.700"/><path d="M8.200 15.300L17 4M15.800 15.300L7 4"/>', clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.500l3.500 2"/>', pin: '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM17.500 17.500H20V20h-2.500z"/>', card: '<rect x="3" y="5.500" width="18" height="13" rx="3"/><path d="M3 10h18"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M14 4H5v16h9M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>' };
   const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
   const TABS = [['home', 'Главная', 'home'], ['cal', 'Расписание', 'sched'], ['set', 'Настройки', 'settings']];
   // вывеска в зале: название барбершопа этого барбера, а не приложения
@@ -176,7 +176,7 @@
     if (t.length > 11 && w.length > 1) { let best = 99; for (let i = 1; i < w.length; i++) { const a = w.slice(0, i).join(' '), b = w.slice(i).join(' '), m = Math.max(a.length, b.length); if (m < best) { best = m; l = [a, b]; } } }
     return `<div class="sign" style="font-size:${Math.min(4.6, 42 / Math.max(...l.map(x => x.length))).toFixed(2)}cqw">${ic('scis')}${l.map(x => `<b>${esc(x)}</b>`).join('')}</div>`;
   };
-  const W = { tab: 'home', day: '', bar: -1, all: false };
+  const W = { tab: 'home', day: '', all: false, st: { p: 'w', o: 0, k: -1 }, days: 14 };
   const plural = (n, a, b, c) => { const x = n % 10, y = n % 100; return n + ' ' + (x === 1 && y !== 11 ? a : x > 1 && x < 5 && (y < 12 || y > 14) ? b : c); };
   const som = n => String(n).replace(/\B(?=(\d{3})+$)/g, ' ') + ' сом';
   const ava = (n, img) => `<span class="av" aria-hidden="true">${img ? `<img src="${esc(img)}" alt="">` : esc((n || '?').trim()[0].toUpperCase())}</span>`;
@@ -185,6 +185,7 @@
   const inChair = b => { const n = now(); return !b.status && b.date === n.date && b.start <= n.min && b.end > n.min; };
   const byTime = (a, b) => a.date === b.date ? a.start - b.start : a.date < b.date ? -1 : 1;
   const status = b => b.status === 'noshow' ? ['r', 'Не пришёл'] : done(b) ? ['g', 'Готово'] : inChair(b) ? ['w', 'В кресле'] : ['', 'Ожидает'];
+  const pay = l => l.reduce((a, b) => a + (+b.price || 0), 0);
   const pill = b => { const [c, t] = status(b); return `<span class="pill ${c}">${t}</span>`; };
 
   // наполненный пример: даты всегда считаются от сегодняшнего дня
@@ -205,10 +206,35 @@
   const line = (i, t, s, go) => `<button class="rw" data-sheet="${go}">${ic(i)}<span><b>${t}</b><small>${esc(s)}</small></span>${ic('go')}</button>`;
 
   const TAB = {
+    // статистика: неделя, месяц или год, считаем только готовые стрижки
+    stats() {
+      const t = now().date, { p, o } = W.st, D = real().filter(done), two = n => String(n).padStart(2, '0');
+      const span = o => { // границы периода и его столбики
+        if (p === 'w') { const m = Core.addDays(t, 7 * o - Core.weekday(t)), f = d => `${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]}`; return { t: `${f(m)} – ${f(Core.addDays(m, 6))}`, c: WD.map((n, i) => { const d = Core.addDays(m, i); return { n, a: d, b: d, l: `${n}, ${f(d)}` }; }) }; }
+        const k = +t.slice(0, 4) * 12 + +t.slice(5, 7) - 1 + o * (p === 'y' ? 12 : 1), Y = Math.floor(k / 12), M = k % 12, end = (y, m) => Core.addDays(m === 11 ? `${y + 1}-01-01` : `${y}-${two(m + 2)}-01`, -1);
+        if (p === 'y') return { t: `${Y} год`, c: MONTH.map((n, i) => ({ n: n.slice(0, 3).toLowerCase(), a: `${Y}-${two(i + 1)}-01`, b: end(Y, i), l: `${n} ${Y}` })) };
+        const last = +end(Y, M).slice(8); return { t: `${MONTH[M]} ${Y}`, c: [1, 8, 15, 22, 29].filter(d => d <= last).map(d => { const z = d === 29 ? last : d + 6, n = d === z ? `${d}` : `${d}–${z}`; return { n, a: `${Y}-${two(M + 1)}-${two(d)}`, b: `${Y}-${two(M + 1)}-${two(z)}`, l: `${n} ${MON[M]}` }; }) };
+      };
+      const of = s => s.c.map(c => D.filter(b => b.date >= c.a && b.date <= c.b)), S1 = span(o), L1 = of(S1), all = L1.flat(), sum1 = pay(all), was = pay(of(span(o - 1)).flat()), mx = Math.max(1, ...L1.map(pay)), cur = S1.c.findIndex(c => t >= c.a && t <= c.b), pick = W.st.k;
+      const than = { w: ['прошлой недели', 'предыдущей недели'], m: ['прошлого месяца', 'предыдущего месяца'], y: ['прошлого года', 'предыдущего года'] }[p][o ? 1 : 0], dif = sum1 - was;
+      const by = {}; all.forEach(b => { const n = b.items.join(' + '); (by[n] = by[n] || []).push(b); });
+      const svc = Object.entries(by).sort((a, b) => pay(b[1]) - pay(a[1])), icon = n => /дет|ребен|ребён/i.test(n) ? 'kid' : /бород|усы/i.test(n) ? 'beard' : 'scis';
+      return `<div class="hall2"><div class="ph2"><button class="bk2" data-tab="home" aria-label="Назад">${ic('back')}</button><h1>Статистика</h1></div><div class="per">${[['w', 'Неделя'], ['m', 'Месяц'], ['y', 'Год']].map(([k, n]) => `<button data-per="${k}" aria-pressed="${k === p}">${n}</button>`).join('')}</div>
+<div class="rng"><button data-off="-1" aria-label="Раньше">${ic('back')}</button><span>${S1.t}</span><button data-off="1" aria-label="Позже" ${o ? '' : 'disabled'}>${ic('go')}</button></div><p class="sum2">${som(sum1).replace(' сом', ' <i>сом</i>')}</p><p class="sub2">${plural(all.length, 'клиент', 'клиента', 'клиентов')}${was && dif && (o || dif > 0) ? `, на ${som(Math.abs(dif))} ${dif > 0 ? 'больше' : 'меньше'} ${than}` : ''}</p></div>
+<div class="under nar"><div class="box chart"><div class="cb ${p}">${S1.c.map((c, i) => { const v = pay(L1[i]); return `<button data-col="${i}" class="${i === (pick < 0 ? cur : pick) ? 'td' : ''}" aria-pressed="${i === pick}" aria-label="${c.l}: ${som(v)}">${p !== 'y' && v ? `<b>${som(v).replace(' сом', '')}</b>` : ''}<i style="height:${Math.round(v / mx * 120)}px"></i>${c.n}</button>`; }).join('')}</div><p class="say">${pick < 0 ? 'Нажмите на столбик, чтобы узнать подробнее' : `<b>${S1.c[pick].l}</b>${som(pay(L1[pick]))}, ${plural(L1[pick].length, 'клиент', 'клиента', 'клиентов')}`}</p></div>
+<div class="box list">${svc.map(([n, l]) => `<div class="rw"><span class="av" aria-hidden="true">${ic(icon(n))}</span><span><b>${esc(n)}</b><small>${plural(l.length, 'раз', 'раза', 'раз')}</small></span><strong>${som(pay(l))}</strong></div>`).join('') || '<p class="empty">За это время готовых стрижек нет</p>'}</div></div>`;
+    },
+    // история: все, кто был, по дням, со временем; по нажатию открывается чек
+    hist() {
+      const t = now().date, y = Core.addDays(t, -1), G = new Map(); real().filter(b => done(b) || b.status === 'noshow').sort(byTime).reverse().forEach(b => G.has(b.date) ? G.get(b.date).push(b) : G.set(b.date, [b]));
+      const days = [...G], T = Core.toTime;
+      return `<div class="hall2 sm2"><div class="ph2"><button class="bk2" data-tab="home" aria-label="Назад">${ic('back')}</button><h1>История</h1></div><p class="sub2">Все, кто у вас был, по дням</p></div>
+<div class="under nar">${days.slice(0, W.days).map(([d, l]) => `<div class="box list"><div class="hd"><h2>${d === t ? 'Сегодня' : d === y ? 'Вчера' : `${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]}${d.slice(0, 4) === t.slice(0, 4) ? '' : ' ' + d.slice(0, 4)}`} <small>${WD[Core.weekday(d)]}</small></h2><span class="tt2">${som(pay(l.filter(done)))}</span></div>${l.map(b => `<button class="rw ${b.status === 'noshow' ? 'nos' : ''}" data-${b.status === 'noshow' ? 'b' : 'chk'}="${b.id}">${ava(b.name)}<span><b>${esc(b.name)}</b><small><i>${T(b.start)}–${T(b.end)}</i><br>${esc(b.items.join(' + '))}</small></span><strong>${b.status === 'noshow' ? 'Не пришёл' : som(+b.price || 0)}</strong></button>`).join('')}</div>`).join('') || '<div class="box list"><p class="empty">Здесь появятся все, кого вы подстригли</p></div>'}${days.length > W.days ? '<button class="ln" data-more="1">Показать раньше</button>' : ''}</div>`;
+    },
     home() {
       const t = now().date, y = Core.addDays(t, -1), r = real(), on = d => r.filter(b => b.date === d).length, dn = d => r.filter(b => b.date === d && done(b)).length;
-      const next = r.filter(b => !b.status && !past(b)).sort(byTime).slice(0, 3), prev = r.filter(done).sort(byTime).reverse().slice(0, 3);
-      const mon = Core.addDays(t, -Core.weekday(t)), wk = WD.map((_, i) => r.filter(b => b.date === Core.addDays(mon, i) && b.status !== 'noshow')), mx = Math.max(1, ...wk.map(l => l.length)), td = Core.weekday(t); if (W.bar < 0) W.bar = td;
+      const next = r.filter(b => !b.status && !past(b)).sort(byTime).slice(0, 3), prev = r.filter(done).sort(byTime).reverse();
+      const mon = Core.addDays(t, -Core.weekday(t)), wk = WD.map((_, i) => prev.filter(b => b.date === Core.addDays(mon, i))), mx = Math.max(1, ...wk.map(pay)), td = Core.weekday(t), got = pay(wk.flat()), cnt = wk.flat().length;
       const fresh_ = r.filter(b => b.by === 'site' && !b.seen).length, rate = S.rates.length ? (S.rates.reduce((a, n) => a + n, 0) / S.rates.length).toFixed(1) : '';
       const need = [!S.svc.some(s => s.on && s.price) && line('scis', 'Поставьте цены', 'Стрижка, борода и другое', 'svc'), (!S.shop.name || !S.shop.addr) && line('pin', 'Название и адрес', 'Как называется ваш барбершоп и где он', 'shop'), !S.hOk && line('clock', 'Проверьте дни и часы', `Сейчас стоит ${hoursText()}`, 'hours')].filter(Boolean);
       const earn = r.filter(b => b.date === t && done(b)).reduce((a, b) => a + (+b.price || 0), 0); // только готовые, без «не пришёл»
@@ -218,8 +244,8 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
 <div class="stats">${stat('cal', on(t), 'Сегодня записано', on(t) - on(y), last7(on), 'tOn')}${stat('ok', dn(t), 'Сделано сегодня', 0, last7(dn), 'tDone')}<button class="box stat" data-sheet="rate">${ic('star')}<b>${rate || '–'}</b><em></em><small>${rate ? 'Рейтинг' : 'Оценок пока нет'}</small></button><button class="box stat mon" data-sheet="tEarn">${ic('card')}<b>${som(earn).replace(' сом', '<i>сом</i>')}</b><small>Заработано сегодня</small></button></div>
 <button class="gold" data-sheet="add">${ic('calp')}Записать клиента<span class="ar">${ic('go')}</span></button>
 <div class="cols"><div class="box list"><div class="hd">${ic('cal')}<h2>Ближайшие записи</h2><button class="more" data-tab="sched">Все записи →</button></div>${next.map(b => row(b, 1)).join('') || '<p class="empty">Здесь появятся ваши клиенты</p>'}</div>
-<div class="two"><div class="box"><div class="hd"><h2>Статистика за неделю</h2></div><p class="wk">${WD[W.bar]}: ${plural(wk[W.bar].length, 'запись', 'записи', 'записей')}<br>${som(sum(wk[W.bar], 'price'))}</p><div class="bars">${WD.map((d, i) => `<button data-bar="${i}" class="${i === td ? 'td' : ''}" aria-pressed="${i === W.bar}" aria-label="${d}: ${wk[i].length}"><i style="height:${Math.round(wk[i].length / mx * 92)}px"></i>${d}</button>`).join('')}</div></div>
-<div class="box"><div class="hd"><h2>Последние клиенты</h2></div><div style="margin-top:6px">${prev.map(b => `<button class="mini" data-b="${b.id}" aria-label="Действия: ${esc(b.name)}">${ava(b.name)}<span><b>${esc(b.name)}</b><small>${b.date === t ? 'в' : b.date === y ? 'вчера,' : day(b.date) + ','} ${Core.toTime(b.start)}</small></span>${ic('chk')}</button>`).join('') || '<p class="empty" style="border:0">Пока никого</p>'}</div></div></div></div>`;
+<div class="two duo"><button class="box" data-tab="stats"><span class="hd"><h2>Статистика</h2>${ic('go')}</span><small>За неделю</small><strong>${som(got).replace(' сом', ' <i>сом</i>')}</strong><span class="mb" aria-hidden="true">${wk.map((l, i) => `<span class="${i === td ? 'td' : ''}"><i style="height:${Math.round(pay(l) / mx * 52)}px"></i>${WD[i]}</span>`).join('')}</span></button>
+<button class="box" data-tab="hist"><span class="hd"><h2>История</h2>${ic('go')}</span><small>За неделю</small><strong>${cnt} <i>${plural(cnt, 'клиент', 'клиента', 'клиентов').replace(/^\d+ /, '')}</i></strong>${prev.length ? `<span class="pile" aria-hidden="true">${prev.slice(0, 3).map(b => ava(b.name)).join('')}${cnt > 3 ? `<span class="av mr">+${cnt - 3}</span>` : ''}</span><small>Последний: ${esc(prev[0].name)},<br>${prev[0].date === t ? 'сегодня' : prev[0].date === y ? 'вчера' : day(prev[0].date)} в ${Core.toTime(prev[0].start)}</small>` : '<small style="margin-top:12px">Здесь будут все, кого вы подстригли</small>'}</button></div></div>`;
     },
     sched() {
       const n = now(); if (!W.day || W.day < n.date) W.day = n.date;
@@ -248,7 +274,7 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     const x = document.querySelector('#wv .days')?.scrollLeft; $('wv').innerHTML = `<div class="${anim ? 'wv' : ''}">${TAB[t]()}</div>`;
     const ds = document.querySelector('#wv .days'); if (ds && x) ds.scrollLeft = x;
     $('lg').textContent = S.shop.name || S.acc.name; $('tb').querySelectorAll('button').forEach(b => b.remove());
-    $('tb').insertAdjacentHTML('beforeend', TABS.map(([i, n, k]) => `<button data-tab="${k}" ${k === t ? 'aria-current="page"' : ''}>${ic(i)}${n}</button>`).join(''));
+    $('tb').insertAdjacentHTML('beforeend', TABS.map(([i, n, k]) => `<button data-tab="${k}" ${k === t || k === 'home' && (t === 'stats' || t === 'hist') ? 'aria-current="page"' : ''}>${ic(i)}${n}</button>`).join(''));
     tint(); if (anim) scrollTo(0, 0);
   }
   let tt; const toast = t => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 2600); };
@@ -276,7 +302,7 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
       ok: d ? '#6fd898' : '#1f7a3d', okb: d ? '#5fd38a24' : '#1f7a3d1c', rd: d ? '#f5a79b' : '#b3261e', rdb: d ? '#e4604f2b' : '#b3261e17', nav: b + 'f2', cs: d ? 'dark' : 'light', shd: d ? 'none' : '0 1px 2px #1a16130a,0 6px 20px #1a16130d', safe: d ? '#0000' : '#0c0a09' };
     const r = document.documentElement; r.dataset.th = d ? 'dark' : 'light'; for (const k in v) r.style.setProperty('--' + k, v[k]); tint();
   }
-  const tint = () => { document.querySelector('meta[name=theme-color]').content = $('work').hidden || W.tab === 'home' && !dark() ? '#0c0a09' : document.documentElement.style.getPropertyValue('--b'); };
+  const tint = () => { document.querySelector('meta[name=theme-color]').content = $('work').hidden || ['home', 'stats', 'hist'].includes(W.tab) && !dark() ? '#0c0a09' : document.documentElement.style.getPropertyValue('--b'); };
   mq.addEventListener('change', () => { if (L.mode === 'system') paint(); });
   const lookHtml = () => { const d = dark(), n = d ? 1 : 0, ac = accent(L.ac, d); return `<div class="look"><h3>Тема</h3><div class="g3">${MODES.map(([k, i, t]) => `<button data-look="mode:${k}" aria-pressed="${k === L.mode}">${ic(i)}${t}</button>`).join('')}</div><h3>Фон</h3><div class="g3">${BGS[n].map(([k, t, b]) => `<button data-look="bg:${k}" aria-pressed="${k === L.bg[n]}"><span class="sw" style="background:${b}"><i style="background:${mix(b, d ? '#ffffff' : '#1a1613', .14)}"></i><i style="background:${ac}"></i></span>${t}</button>`).join('')}</div><h3>Цвет кнопок</h3><div class="g4">${ACC.map(([k, t]) => { const c = accent(k, d); return `<button data-look="ac:${k}" aria-pressed="${k === L.ac}"><i style="background:${c};color:${onAcc(c)}">${k === L.ac ? ic('chk') : ''}</i>${t}</button>`; }).join('')}</div><div class="gold demo2" aria-hidden="true">${ic('calp')}Так выглядит кнопка</div></div>`; };
   paint();
@@ -339,6 +365,10 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
     const a = Core.toMin(f), b = Core.toMin(t), x = busy(S).find(r => r.date === A.kd && a < r.end && b > r.start); if (x) return err(x.block ? 'Это время уже закрыто' : `В это время записан ${x.name}, ${Core.toTime(x.start)}`);
     S.books.push({ id: uid(), block: true, date: A.kd, start: a, end: b, name: 'Закрыто', items: [], price: 0 }); save(); W.day = A.kd; saved('Время закрыто');
   });
+  const check_ = b => { // чек: кто, когда, за что и сколько
+    const it = b.items.map(n => [n, +S.svc.find(s => s.name === n)?.price || 0]), ok = it.reduce((a, x) => a + x[1], 0) === +b.price, d = b.date; // цены по услугам показываем, только если они сходятся с итогом
+    sheet('chk', `<div class="rcp"><div class="pap"><span class="lg2">${ic('scis')}</span><h3>${esc(S.shop.name || S.acc.name || '')}</h3><p>${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}, ${WD[Core.weekday(d)]}</p><hr><dl><dt>Клиент</dt><dd>${esc(b.name)}</dd>${b.tel ? `<dt>Телефон</dt><dd>${esc(b.tel)}</dd>` : ''}<dt>Время</dt><dd>${Core.toTime(b.start)}–${Core.toTime(b.end)}</dd></dl><hr><dl>${it.map(([n, p]) => `<dt class="it">${esc(n)}</dt><dd>${ok ? som(p) : ''}</dd>`).join('')}</dl><hr><div class="tot2"><span>Итого</span><b>${som(+b.price || 0)}</b></div></div><div class="zz"></div></div>
+<button class="go" data-again="${b.id}">Записать снова</button>${b.tel ? `<a class="ln" style="color:inherit;text-decoration:none" href="tel:${esc(b.tel.replace(/[^\d+]/g, ''))}">Позвонить</a>` : ''}<button class="link" data-st="noshow" data-id="${b.id}" style="display:block;margin:10px auto 0">Он не пришёл</button>`, 'Чек'); };
   const actions = b => { const call = b.tel ? `<a class="ln" style="color:inherit;text-decoration:none" href="tel:${esc(b.tel.replace(/[^\d+]/g, ''))}">Позвонить, ${esc(b.tel)}</a>` : '';
     sheet('act', `<p class="p">${day(b.date)}, ${Core.toTime(b.start)}–${Core.toTime(b.end)}<br>${esc(b.items.join(' + '))}, ${som(b.price)}</p>${inChair(b) ? `<button class="go" data-st="done" data-id="${b.id}">Готово</button>` : ''}${done(b) || b.status === 'noshow' ? `<button class="${b.status === 'noshow' ? 'ln' : 'go'}" data-again="${b.id}">Записать снова</button>` : ''}${call}${b.status !== 'noshow' ? !done(b) && !inChair(b) ? '' : `<button class="ln" data-st="noshow" data-id="${b.id}">Не пришёл</button>` : `<button class="ln" data-st="" data-id="${b.id}">Вернуть запись</button>`}${!done(b) ? `<button class="ln red" data-st="del" data-id="${b.id}">Отменить запись</button>` : ''}${W.list ? `<button class="link" data-sheet="${W.list}" style="display:block;margin:10px auto 0">Назад к списку</button>` : ''}`, b.name); };
   // карточки главной: кто записан сегодня, кого уже подстригли, от кого пришли деньги
@@ -371,9 +401,13 @@ ${need.length ? `<div class="box list steps"><h2>Чтобы клиенты мо�
   document.addEventListener('click', e => {
     const q = a => e.target.closest(`#work [${a}],#dlg [${a}]`); let b;
     if (b = q('data-look')) { const [k, v] = b.dataset.look.split(':'); if (k === 'bg') L.bg[dark() ? 1 : 0] = v; else L[k] = v; saveLook(); work(W.tab, false); paint(); view = 'any'; $('any').innerHTML = lookHtml(); return $('any').querySelector(`[data-look="${k}:${v}"]`)?.focus({ preventScroll: true }); }
-    if (b = q('data-tab')) return work(b.dataset.tab);
+    if (b = q('data-tab')) { if (b.dataset.tab === 'stats') W.st = { p: 'w', o: 0, k: -1 }; W.days = 14; return work(b.dataset.tab); }
     if (b = q('data-sheet')) return open2(b.dataset.sheet);
-    if (b = q('data-bar')) { W.bar = +b.dataset.bar; return work('home', false); }
+    if (b = q('data-per')) { W.st = { p: b.dataset.per, o: 0, k: -1 }; return work('stats', false); }
+    if (b = q('data-off')) { W.st.o = Math.min(0, W.st.o + +b.dataset.off); W.st.k = -1; return work('stats', false); }
+    if (b = q('data-col')) { const k = +b.dataset.col; W.st.k = W.st.k === k ? -1 : k; return work('stats', false); }
+    if (b = q('data-more')) { W.days += 14; return work('hist', false); }
+    if (b = q('data-chk')) return check_(S.books.find(x => x.id === b.dataset.chk));
     if (b = q('data-day')) { W.day = b.dataset.day; return work('sched', false); }
     if (b = q('data-free')) return openAdd(W.day, +b.dataset.free);
     if (b = q('data-open')) { S.books = S.books.filter(x => x.id !== b.dataset.open); save(); work('sched', false); return toast('Время снова открыто'); }
